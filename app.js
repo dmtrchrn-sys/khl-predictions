@@ -1180,6 +1180,26 @@ document.addEventListener("click", async event => {
   }
 
   if (data.openMatch !== undefined) {
+
+  const matchId = Number(data.openMatch);
+
+  const match = state.matches.find(
+    m => Number(m.id) === matchId
+  );
+
+  if (match) {
+    state.predictionDate = dateKey(match.start_at);
+  }
+
+  showTab("predictions");
+
+  requestAnimationFrame(() => {
+    $(`match-${matchId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  });
+}
     showTab("predictions");
 
     requestAnimationFrame(() => {
