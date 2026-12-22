@@ -505,3 +505,61 @@ footer {
   font-size: 18px;
 }
 .small-logo .logo-fallback { font-size: 10px; }
+.prediction-navigation {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.prediction-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prediction-date-center {
+  flex: 1;
+  text-align: center;
+}
+
+.prediction-date-center strong {
+  display: block;
+  font-size: 20px;
+  text-transform: capitalize;
+}
+
+.prediction-date-center span {
+  display: block;
+  margin-top: 4px;
+}
+
+#prediction-prev,
+#prediction-next {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+#prediction-today {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+#prediction-count {
+  margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+  .prediction-date-center strong {
+    font-size: 16px;
+  }
+
+  .prediction-navigation {
+    padding: 12px;
+  }
+}
