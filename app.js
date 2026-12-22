@@ -13,7 +13,7 @@ const state = {
   matches: [],
   predictions: new Map(),
   drafts: new Map(),
-  conference: "west",
+  conference: "west", predictionDate: null,
   tab: "predictions",
   authMode: "login",
   busy: false,
