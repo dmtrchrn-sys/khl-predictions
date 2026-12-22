@@ -56,7 +56,33 @@
       </p>
     </details>
 
-    <div id="prediction-list"></div>
+    <div class="prediction-navigation">
+
+  <div class="prediction-date-row">
+
+    <button id="prediction-prev"
+            aria-label="Предыдущий день">❮</button>
+
+    <div class="prediction-date-center">
+      <strong id="prediction-date-label"></strong>
+      <span id="prediction-day-label"
+            class="muted"></span>
+    </div>
+
+    <button id="prediction-next"
+            aria-label="Следующий день">❯</button>
+
+  </div>
+
+  <button id="prediction-today">
+    Вернуться к сегодняшнему дню
+  </button>
+
+  <div id="prediction-count" class="muted"></div>
+
+</div>
+
+<div id="prediction-list"></div>
   </section>
 
   <section id="schedule" class="page" hidden>
