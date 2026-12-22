@@ -380,6 +380,65 @@ function predictionCard(match) {
 
 function renderPredictions() {
 
+  const today = dateKey();
+
+  if (!state.predictionDate ||
+      state.predictionDate < today) {
+    state.predictionDate = today;
+  }
+
+  const selectedDate = state.predictionDate;
+
+  const tomorrow = new Date(today + "T12:00:00Z");
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+
+  const tomorrowKey =
+    tomorrow.toISOString().slice(0, 10);
+
+  const maxDate = new Date(today + "T12:00:00Z");
+  maxDate.setUTCDate(
+    maxDate.getUTCDate() + CONFIG.PREDICTION_DAYS
+  );
+
+  const maxDateKey =
+    maxDate.toISOString().slice(0, 10);
+
+  $("prediction-date-label").textContent =
+    dateLabel(selectedDate + "T12:00:00Z");
+
+  $("prediction-day-label").textContent =
+    selectedDate === today
+      ? "Сегодня"
+      : selectedDate === tomorrowKey
+        ? "Завтра"
+        : "";
+
+  $("prediction-prev").disabled =
+    selectedDate <= today;
+
+  $("prediction-next").disabled =
+    selectedDate >= maxDateKey;
+
+  $("prediction-today").hidden =
+    selectedDate === today;
+
+  const limit = Date.now() +
+    CONFIG.PREDICTION_DAYS * 86400000;
+
+  const matches = state.matches.filter(m =>
+    canPredict(m) &&
+    dateKey(m.start_at) === selectedDate &&
+    Date.parse(m.start_at) <= limit
+  );
+
+  $("prediction-count").textContent =
+    "Доступно матчей: " + matches.length;
+
+  $("prediction-list").innerHTML = matches.length
+    ? matches.map(predictionCard).join("")
+    : empty("На эту дату нет доступных прогнозов.");
+}
+
   const limit = Date.now() +
     CONFIG.PREDICTION_DAYS * 86400000;
 
