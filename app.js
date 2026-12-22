@@ -13,7 +13,8 @@ const state = {
   matches: [],
   predictions: new Map(),
   drafts: new Map(),
-  conference: "west", predictionDate: null,
+  conference: "west",
+  predictionDate: null,
   tab: "predictions",
   authMode: "login",
   busy: false,
@@ -437,19 +438,6 @@ function renderPredictions() {
   $("prediction-list").innerHTML = matches.length
     ? matches.map(predictionCard).join("")
     : empty("На эту дату нет доступных прогнозов.");
-}
-
-  const limit = Date.now() +
-    CONFIG.PREDICTION_DAYS * 86400000;
-
-  const matches = state.matches.filter(m =>
-    canPredict(m) &&
-    Date.parse(m.start_at) <= limit
-  );
-
-  $("prediction-list").innerHTML = matches.length
-    ? matches.map(predictionCard).join("")
-    : empty("Нет доступных матчей для прогнозирования.");
 }
 
 function matchMessage(id, message, error = false) {
@@ -1181,30 +1169,23 @@ document.addEventListener("click", async event => {
 
   if (data.openMatch !== undefined) {
 
-  const matchId = Number(data.openMatch);
+    const matchId = Number(data.openMatch);
 
-  const match = state.matches.find(
-    m => Number(m.id) === matchId
-  );
+    const match = state.matches.find(
+      m => Number(m.id) === matchId
+    );
 
-  if (match) {
-    state.predictionDate = dateKey(match.start_at);
-  }
+    if (match) {
+      state.predictionDate = dateKey(match.start_at);
+    }
 
-  showTab("predictions");
-
-  requestAnimationFrame(() => {
-    $(`match-${matchId}`)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  });
-}
     showTab("predictions");
 
     requestAnimationFrame(() => {
-      $(`match-${Number(data.openMatch)}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      $(`match-${matchId}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
     });
   }
 
@@ -1323,6 +1304,7 @@ async function init() {
 init().catch(error =>
   notice("Ошибка запуска: " + error.message, true)
 );
+
 function shiftPredictionDate(days) {
 
   const today = dateKey();
