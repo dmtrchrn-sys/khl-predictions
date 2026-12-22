@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101722">
+  <title>Битва прогнозов КХЛ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-icon">🏒</span>
+      <div>
+        <h1>БИТВА ПРОГНОЗОВ</h1>
+        <span class="muted">КХЛ · Сезон <span id="season"></span></span>
+      </div>
+    </div>
+    <button id="account-button" class="button primary">
+      Войти
+    </button>
+  </div>
+</header>
+
+<nav class="navigation">
+  <button data-tab="predictions" class="active">Прогнозы</button>
+  <button data-tab="schedule">Расписание</button>
+  <button data-tab="standings">Таблица КХЛ</button>
+  <button data-tab="leaderboard">Рейтинг игроков</button>
+  <button data-tab="profile">Мой профиль</button>
+</nav>
+
+<main class="container">
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <section id="predictions" class="page">
+    <h2>Прогнозы на матчи</h2>
+    <p class="muted">Угадай счёт и способ завершения матча.</p>
+
+    <details class="rules">
+      <summary>Правила начисления очков</summary>
+      <div class="rules-grid">
+        <span>Точный счёт + способ завершения</span><b>10</b>
+        <span>Победитель + способ завершения</span><b>5</b>
+        <span>Победитель + разница шайб</span><b>5</b>
+        <span>Победитель</span><b>3</b>
+        <span>Способ завершения</span><b>2</b>
+      </div>
+      <p class="muted">
+        Очки не суммируются. Засчитывается лучший результат.
+      </p>
+    </details>
+
+    <div id="prediction-list"></div>
+  </section>
+
+  <section id="schedule" class="page" hidden>
+    <h2>Расписание матчей</h2>
+    <div class="toolbar">
+      <button id="prev-day" aria-label="Предыдущий день">‹</button>
+      <input id="schedule-date" type="date">
+      <button id="next-day" aria-label="Следующий день">›</button>
+      <button id="today-button">Сегодня</button>
+    </div>
+
+    <div class="toolbar">
+      <select id="schedule-team">
+        <option value="all">Все команды</option>
+      </select>
+      <select id="schedule-status">
+        <option value="all">Все матчи</option>
+        <option value="scheduled">Предстоящие</option>
+        <option value="live">В процессе</option>
+        <option value="finished">Завершённые</option>
+        <option value="postponed">Перенесённые</option>
+        <option value="cancelled">Отменённые</option>
+      </select>
+    </div>
+    <div id="schedule-list"></div>
+  </section>
+
+  <section id="standings" class="page" hidden>
+    <h2>Турнирная таблица КХЛ</h2>
+    <div class="segmented" id="conference-selector">
+      <button data-conference="west" class="active">Запад</button>
+      <button data-conference="east">Восток</button>
+    </div>
+    <div id="standings-table" class="table-wrapper"></div>
+    <p class="muted">
+      И — игры, В — победы, П — поражения, О — очки.
+      Победы и поражения учитывают ОТ и буллиты.
+    </p>
+  </section>
+
+  <section id="leaderboard" class="page" hidden>
+    <h2>Рейтинг игроков</h2>
+    <div id="leaderboard-table" class="table-wrapper"></div>
+  </section>
+
+  <section id="profile" class="page" hidden>
+    <h2>Мой профиль</h2>
+    <div id="profile-content"></div>
+  </section>
+
+</main>
+
+<dialog id="auth-dialog">
+  <form id="auth-form">
+    <h2 id="auth-title">Вход в игру</h2>
+
+    <label id="username-label" hidden>
+      Никнейм
+      <input id="username" minlength="3" maxlength="30">
+    </label>
+
+    <label>
+      Электронная почта
+      <input id="email" type="email" required>
+    </label>
+
+    <label>
+      Пароль
+      <input id="password" type="password"
+             minlength="8" required>
+    </label>
+
+    <p id="auth-message" role="status"></p>
+
+    <button type="submit" id="auth-submit" class="primary">
+      Войти
+    </button>
+
+    <button type="button" id="auth-switch">
+      Создать аккаунт
+    </button>
+
+    <button type="button" id="auth-close">
+      Закрыть
+    </button>
+  </form>
+</dialog>
+
+<footer>
+  Битва прогнозов КХЛ · v1.0
+  <br>
+  Неофициальный некоммерческий проект
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
