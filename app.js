@@ -1303,3 +1303,45 @@ async function init() {
 init().catch(error =>
   notice("Ошибка запуска: " + error.message, true)
 );
+function shiftPredictionDate(days) {
+
+  const today = dateKey();
+
+  const current = state.predictionDate || today;
+
+  const date = new Date(current + "T12:00:00Z");
+
+  date.setUTCDate(date.getUTCDate() + days);
+
+  const nextDate = date.toISOString().slice(0, 10);
+
+  const maxDate = new Date(today + "T12:00:00Z");
+
+  maxDate.setUTCDate(
+    maxDate.getUTCDate() + CONFIG.PREDICTION_DAYS
+  );
+
+  const maxDateKey =
+    maxDate.toISOString().slice(0, 10);
+
+  if (nextDate < today || nextDate > maxDateKey) {
+    return;
+  }
+
+  state.predictionDate = nextDate;
+
+  renderPredictions();
+}
+
+$("prediction-prev").addEventListener("click", () => {
+  shiftPredictionDate(-1);
+});
+
+$("prediction-next").addEventListener("click", () => {
+  shiftPredictionDate(1);
+});
+
+$("prediction-today").addEventListener("click", () => {
+  state.predictionDate = dateKey();
+  renderPredictions();
+});
