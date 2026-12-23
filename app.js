@@ -175,10 +175,11 @@ async function loadUserData() {
 
   const userId = state.user?.id;
 
-  state.profile = null;
-  state.predictions.clear();
-
-  if (!userId) return;
+  if (!userId) {
+    state.profile = null;
+    state.predictions.clear();
+    return;
+  }
 
   const [profileResult, predictions] = await Promise.all([
 
@@ -403,43 +404,32 @@ function showPredictionCount(matches) {
     : "Сохранено прогнозов: " + saved + " из " + count;
 }
 
+function dayOffset(date, days) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0,10);
+}
+
+function predictionRange(today) {
+  const first = state.matches[0];
+  const yesterday = dayOffset(today,-1);
+  return {
+    min: first && dateKey(first.start_at) < yesterday ? dateKey(first.start_at) : yesterday,
+    max: dayOffset(today,CONFIG.PREDICTION_DAYS)
+  };
+}
+
 function renderPredictions() {
-
   const today = dateKey();
-
-  if (!state.predictionDate ||
-      state.predictionDate < today) {
-    state.predictionDate = today;
-  }
-
+  const {min, max: maxDateKey} = predictionRange(today);
+  if (!state.predictionDate) state.predictionDate = today;
   const selectedDate = state.predictionDate;
-
-  const tomorrow = new Date(today + "T12:00:00Z");
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-
-  const tomorrowKey =
-    tomorrow.toISOString().slice(0, 10);
-
-  const maxDate = new Date(today + "T12:00:00Z");
-  maxDate.setUTCDate(
-    maxDate.getUTCDate() + CONFIG.PREDICTION_DAYS
-  );
-
-  const maxDateKey =
-    maxDate.toISOString().slice(0, 10);
-
-  $("prediction-date-label").textContent =
-    dateLabel(selectedDate + "T12:00:00Z");
-
+  $("prediction-date-label").textContent = dateLabel(selectedDate + "T12:00:00Z");
   $("prediction-day-label").textContent =
-    selectedDate === today
-      ? "Сегодня"
-      : selectedDate === tomorrowKey
-        ? "Завтра"
-        : "";
-
-  $("prediction-prev").disabled =
-    selectedDate <= today;
+    selectedDate === today ? "Сегодня" :
+    selectedDate === dayOffset(today,-1) ? "Вчера" :
+    selectedDate === dayOffset(today,1) ? "Завтра" : "";
+  $("prediction-prev").disabled = selectedDate <= min;
 
   $("prediction-next").disabled =
     selectedDate >= maxDateKey;
@@ -448,11 +438,18 @@ function renderPredictions() {
     selectedDate === today;
 
   const matches = availableMatches(selectedDate);
+  const closed = selectedDate > today ? [] : state.matches
+    .filter(m => !canPredict(m) && dateKey(m.start_at) === selectedDate)
+    .map(match => ({...state.predictions.get(Number(match.id)), match}));
   showPredictionCount(matches);
-
-  $("prediction-list").innerHTML = matches.length
-    ? matches.map(predictionCard).join("")
-    : empty("На эту дату нет доступных прогнозов.");
+  if (!matches.length && (closed.length || selectedDate < today)) {
+    $("prediction-count").textContent = "Матчей: " + closed.length +
+      (state.user ? " · Очки за день: " + dayTotal(closed) : "");
+  }
+  $("prediction-list").innerHTML = matches.map(predictionCard).join("") +
+    (matches.length && closed.length ? "<h3>Приём прогнозов закрыт</h3>" : "") +
+    closed.map(gameCard).join("") ||
+    empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
 }
 
 function matchMessage(id, message, error = false) {
@@ -754,14 +751,34 @@ function closePlayer() {
   $("leaderboard-table").classList.add("table-wrapper");
 }
 
-function drawPlayer() {
-  const v = playerView;
+let ownView = null;
+
+function dayTotal(games) {
+  const scored = games.filter(g => g.points != null);
+  return scored.length ? scored.reduce((sum,g) => sum + Number(g.points),0) : "—";
+}
+
+function gameCard(g) {
+  const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
+  const score = g => `${esc(g.home_score)}:${esc(g.away_score)}
+    <small>${esc(METHODS[g.finish_type])}</small>`;
+  const m = g.match;
+  return `<article class="player-game card">
+    <div class="muted">${timeLabel(m.start_at)} МСК · ${esc(displayStatus(m))}</div>
+    <h3>${team(m.home_team_id)} — ${team(m.away_team_id)}</h3>
+    <div class="player-line">
+      <div>Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
+      <div>Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
+      <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
+    </div>
+  </article>`;
+}
+
+function drawPlayer(v = playerView) {
   if (!v || !v.days) return;
   const { player: p, days, date } = v;
   const dates = [...days.keys()].sort();
   const games = days.get(date) || [];
-  const scored = games.filter(g => g.points != null);
-  const total = scored.reduce((sum,g) => sum + Number(g.points), 0);
   const played = Number(p.played_predictions);
   const rate = played ? (100 * Number(p.successful_predictions) / played)
     .toLocaleString("ru-RU", {maximumFractionDigits: 1}) + "%" : "—";
@@ -769,40 +786,27 @@ function drawPlayer() {
     ["Место", v.rank], ["Очки", Number(p.total_points)], ["Рассчитано", played],
     ["Точные", Number(p.exact_predictions)], ["С очками", rate]
   ];
-  const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
-  const score = g => `${esc(g.home_score)}:${esc(g.away_score)}
-    <small>${esc(METHODS[g.finish_type])}</small>`;
-  $("leaderboard-table").innerHTML = `
-    <button data-back-board>← К рейтингу</button>
+  $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
+    ${v.own ? "" : '<button data-back-board>← К рейтингу</button>'}
     <article class="player-panel card">
       <div class="muted">КХЛ · Сезон ${esc(CONFIG.SEASON)}</div>
       <h3>${esc(p.username)}</h3>
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
     </article>
-    ${!dates.length ? empty("Пока нет доступных прогнозов. Они появятся после начала матчей со статусом «В процессе» или «Завершён».") : `
+    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала матчей со статусом «В процессе» или «Завершён».") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
           ${dates.some(d => d < date) ? "" : "disabled"}>❮</button>
-        <input type="date" id="player-date" aria-label="Дата прогнозов по Москве" value="${date}">
+        <input type="date" id="${v.own ? "own-date" : "player-date"}" aria-label="Дата прогнозов по Москве" value="${date}">
         <button data-player-step="1" aria-label="Следующий день с прогнозами"
           ${dates.some(d => d > date) ? "" : "disabled"}>❯</button>
       </div>
       <div class="player-day"><span>${esc(dateLabel(date+"T12:00:00Z"))} · МСК</span>
-        <strong>Очки за день · ${scored.length ? total : "—"}</strong></div>
-      ${games.length ? games.map(g => {
-        const m = g.match;
-        return `<article class="player-game card">
-          <div class="muted">${timeLabel(m.start_at)} МСК · ${esc(displayStatus(m))}</div>
-          <h3>${team(m.home_team_id)} — ${team(m.away_team_id)}</h3>
-          <div class="player-line">
-            <div>Прогноз<b>${score(g)}</b></div>
-            <div>Результат<b>${m.status === "finished" ? score(m) : "Ожидается"}</b></div>
-            <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
-          </div>
-        </article>`;
-      }).join("") : empty("На эту дату нет доступных прогнозов.")}
+        <strong>Очки за день · ${dayTotal(games)}</strong></div>
+      ${games.length ? games.map(gameCard).join("") : empty("На эту дату нет доступных прогнозов.")}
     `}
+    ${v.own ? '<button data-logout>Выйти из аккаунта</button>' : ""}
   `;
 }
 
@@ -811,12 +815,17 @@ async function loadPlayer(v, version) {
     .select("match_id,home_score,away_score,finish_type,points")
     .eq("user_id", v.player.user_id).eq("season", CONFIG.SEASON).order("match_id"));
   if (version !== boardVersion || v !== playerView || state.user?.id !== v.viewer) return;
+  populateDays(v, rows);
+}
+
+function populateDays(v, rows) {
   const matches = new Map(state.matches.map(m => [Number(m.id), m]));
   const days = new Map();
   for (const row of rows) {
     const match = matches.get(Number(row.match_id));
-    if (!match || !["live","finished"].includes(match.status) ||
-        !(Date.parse(match.start_at) <= Date.now())) continue;
+    if (!match) continue;
+    if (!v.own && (!["live","finished"].includes(match.status) ||
+        !(Date.parse(match.start_at) <= Date.now()))) continue;
     const date = dateKey(match.start_at);
     if (!days.has(date)) days.set(date, []);
     days.get(date).push({...row, match});
@@ -825,30 +834,24 @@ async function loadPlayer(v, version) {
     games.sort((a,b) => Date.parse(a.match.start_at) - Date.parse(b.match.start_at));
   }
   v.days = days;
-  v.date = v.date || [...days.keys()].sort().pop();
-  drawPlayer();
+  const dates = [...days.keys()].sort();
+  if (!v.date) {
+    const today = dateKey();
+    v.date = v.own ? dates.filter(d => d <= today).pop() || dates[0] : dates.pop();
+  }
+  drawPlayer(v);
 }
 
 document.addEventListener("change", event => {
-  if (event.target.id !== "player-date" || !playerView) return;
+  const v = event.target.id === "own-date" ? ownView :
+    event.target.id === "player-date" ? playerView : null;
+  if (!v) return;
   const date = event.target.value;
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) playerView.date = date;
-  drawPlayer();
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) v.date = date;
+  drawPlayer(v);
 });
 
-
-async function renderLeaderboard() {
-  const version = ++boardVersion;
-
-  const element = $("leaderboard-table");
-
-  if (!state.user) {
-    element.innerHTML = empty("Войди, чтобы увидеть рейтинг игроков.");
-    return;
-  }
-
-  const userId = state.user.id;
-
+async function rankedPlayers(userId) {
   const rows = await readAll(() => state.db
     .from("leaderboard")
     .select("*")
@@ -875,7 +878,19 @@ async function renderLeaderboard() {
     a.username.localeCompare(b.username, "ru")
   );
 
-  if (version !== boardVersion) return;
+  return players;
+}
+
+async function renderLeaderboard() {
+  const version = ++boardVersion;
+  const element = $("leaderboard-table");
+  const userId = state.user?.id;
+  if (!userId) {
+    element.innerHTML = empty("Войди, чтобы увидеть рейтинг игроков.");
+    return;
+  }
+  const players = await rankedPlayers(userId);
+  if (!players || version !== boardVersion) return;
   if (playerView) {
     const index = players.findIndex(p => p.user_id === playerView.player.user_id);
     if (index >= 0) {
@@ -937,7 +952,7 @@ async function renderLeaderboard() {
 
 // Личный профиль
 
-function renderProfile() {
+async function renderProfile() {
 
   const element = $("profile-content");
 
@@ -968,92 +983,25 @@ function renderProfile() {
     return;
   }
 
-  const predictions = [...state.predictions.values()];
-
-  const completed = predictions.filter(p =>
-    p.points !== null && p.points !== undefined
-  );
-
-  const points = completed.reduce(
-    (sum, p) => sum + Number(p.points), 0
-  );
-
-  const exact = completed.filter(p => Number(p.points) === 10).length;
-
-  const history = predictions
-    .map(p => ({
-      ...p,
-      match: state.matches.find(
-        m => Number(m.id) === Number(p.match_id)
-      )
-    }))
-    .sort((a, b) =>
-      Date.parse(b.match?.start_at || 0) -
-      Date.parse(a.match?.start_at || 0)
-    );
-
-  element.innerHTML = `
-    <div class="card">
-      <h3>${esc(state.profile.username)}</h3>
-
-      <div class="stats-grid">
-        <div class="stat-box">
-          <strong>${points}</strong>
-          <span class="muted">Очки</span>
-        </div>
-        <div class="stat-box">
-          <strong>${completed.length}</strong>
-          <span class="muted">Рассчитано</span>
-        </div>
-        <div class="stat-box">
-          <strong>${exact}</strong>
-          <span class="muted">Точные</span>
-        </div>
-      </div>
-
-      <button data-logout>Выйти из аккаунта</button>
-    </div>
-
-    <h3>История прогнозов</h3>
-
-    ${history.length ? history.map(p => {
-
-      const m = p.match;
-
-      const home = state.teams.get(
-        Number(m?.home_team_id)
-      )?.name;
-
-      const away = state.teams.get(
-        Number(m?.away_team_id)
-      )?.name;
-
-      return `
-        <div class="card">
-          <div class="muted">
-            ${m ? esc(dateLabel(m.start_at)) : ""}
-          </div>
-          <h3>${esc(home || "Матч")} — ${esc(away || "")}</h3>
-          <p>
-            Твой прогноз: ${p.home_score}:${p.away_score}
-            · ${esc(METHODS[p.finish_type])}
-          </p>
-          <p>
-            Результат:
-            ${m?.status === "finished"
-              ? `${m.home_score}:${m.away_score} · ` +
-                esc(METHODS[m.finish_type])
-              : "Ожидается"}
-          </p>
-          <strong>
-            ${p.points == null
-              ? "Ожидает расчёта"
-              : Number(p.points) + " очков"}
-          </strong>
-        </div>
-      `;
-    }).join("") : empty("У тебя пока нет прогнозов.")}
-  `;
+  const userId = state.user.id;
+  const v = {own:true, date:ownView?.date, rank:ownView?.rank || "—"};
+  ownView = v;
+  const rows = [...state.predictions.values()];
+  const scored = rows.filter(r => r.points != null);
+  v.player = {
+    username: state.profile.username,
+    played_predictions: scored.length,
+    total_points: scored.length ? dayTotal(scored) : 0,
+    successful_predictions: scored.filter(r => Number(r.points)>0).length,
+    exact_predictions: scored.filter(r => Number(r.points)===10).length
+  };
+  populateDays(v, rows);
+  const players = await rankedPlayers(userId);
+  if (!players || ownView !== v || state.tab !== "profile") return;
+  const index = players.findIndex(p => p.user_id === userId);
+  v.rank = index >= 0 ? index+1 : "—";
+  if (index >= 0) v.player = players[index];
+  drawPlayer(v);
 }
 
 async function createProfile(username) {
@@ -1078,7 +1026,7 @@ async function createProfile(username) {
   if (error) throw error;
 
   state.profile = data;
-  renderProfile();
+  await renderProfile();
   updateAccountButton();
 }
 
@@ -1185,6 +1133,9 @@ async function applySession(session) {
 
   if (previousId !== state.user?.id) {
     closePlayer();
+    ownView = null;
+    $("profile-content").innerHTML = "";
+    $("prediction-list").innerHTML = "";
     state.drafts.clear();
     state.predictions.clear();
     state.profile = null;
@@ -1221,7 +1172,7 @@ async function renderCurrentTab() {
       await renderLeaderboard();
       break;
     case "profile":
-      renderProfile();
+      await renderProfile();
       break;
   }
 }
@@ -1263,12 +1214,13 @@ document.addEventListener("click", async event => {
     showTab("leaderboard");
     return;
   }
-  if (data.playerStep && playerView?.days) {
-    const dates = [...playerView.days.keys()].sort();
-    const next = data.playerStep === "1" ? dates.find(d => d > playerView.date)
-      : dates.reverse().find(d => d < playerView.date);
-    if (next) playerView.date = next;
-    drawPlayer();
+  const view = state.tab === "profile" ? ownView : playerView;
+  if (data.playerStep && view?.days) {
+    const dates = [...view.days.keys()].sort();
+    const next = data.playerStep === "1" ? dates.find(d => d > view.date)
+      : dates.reverse().find(d => d < view.date);
+    if (next) view.date = next;
+    drawPlayer(view);
     return;
   }
 
@@ -1467,32 +1419,11 @@ init().catch(error =>
 );
 
 function shiftPredictionDate(days) {
-
   const today = dateKey();
-
-  const current = state.predictionDate || today;
-
-  const date = new Date(current + "T12:00:00Z");
-
-  date.setUTCDate(date.getUTCDate() + days);
-
-  const nextDate = date.toISOString().slice(0, 10);
-
-  const maxDate = new Date(today + "T12:00:00Z");
-
-  maxDate.setUTCDate(
-    maxDate.getUTCDate() + CONFIG.PREDICTION_DAYS
-  );
-
-  const maxDateKey =
-    maxDate.toISOString().slice(0, 10);
-
-  if (nextDate < today || nextDate > maxDateKey) {
-    return;
-  }
-
-  state.predictionDate = nextDate;
-
+  const {min,max} = predictionRange(today);
+  const next = dayOffset(state.predictionDate || today, days);
+  if (next < min || next > max) return;
+  state.predictionDate = next;
   renderPredictions();
 }
 
