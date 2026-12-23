@@ -161,31 +161,16 @@
   <form id="auth-form">
     <h2 id="auth-title">Вход в игру</h2>
 
-    <label id="username-label" hidden>
-      Никнейм
-      <input id="username" minlength="3" maxlength="30">
-    </label>
-
-    <label>
-      Электронная почта
-      <input id="email" type="email" required>
-    </label>
-
-    <label>
-      Пароль
-      <input id="password" type="password"
-             minlength="8" required>
-    </label>
-
+    <label for="username">Никнейм</label>
+    <input id="username" minlength="3" maxlength="30" required autofocus autocomplete="username" placeholder="Твой никнейм">
+    <p class="muted">Вход без пароля. Используй только свой ник.</p>
     <p id="auth-message" role="status"></p>
 
     <button type="submit" id="auth-submit" class="primary">
       Войти
     </button>
 
-    <button type="button" id="auth-switch">
-      Создать аккаунт
-    </button>
+
 
     <button type="button" id="auth-close">
       Закрыть
@@ -201,7 +186,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=record134"></script>
+<script src="app.js?v=nick140"></script>
 
 </body>
 </html>

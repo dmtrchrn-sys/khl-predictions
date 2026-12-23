@@ -16,7 +16,6 @@ const state = {
   conference: "west",
   predictionDate: null,
   tab: "predictions",
-  authMode: "login",
   busy: false,
   saving: new Set()
 };
@@ -101,11 +100,20 @@ function timeLabel(value) {
 }
 
 function canPredict(match) {
-  return match.status === "scheduled" &&
-    Date.parse(match.start_at) > Date.now();
+  if (!["scheduled","live"].includes(match.status) || match.prediction_phase === "closed") return false;
+  if (match.status === "scheduled" && Date.parse(match.start_at)>Date.now()) return true;
+  // The server verifies the current period again on each live submission.
+  return ["first","break","waiting"].includes(match.prediction_phase) ||
+    (!match.prediction_phase && Date.now()-Date.parse(match.start_at)<90000);
+}
+
+function lockControls(id) {
+  return state.saving.has(id) || state.predictions.get(id)?.edited;
 }
 
 function displayStatus(match) {
+  if (match.status === "live" && match.prediction_phase === "first") return "1-й период";
+  if (match.status === "live" && match.prediction_phase === "break") return "Первый перерыв";
   if (
     match.status === "scheduled" &&
     Date.parse(match.start_at) <= Date.now()
@@ -181,28 +189,14 @@ async function loadUserData() {
     return;
   }
 
-  const [profileResult, predictions] = await Promise.all([
-
-    state.db.from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle(),
-
-    readAll(() => state.db
-      .from("prediction_results")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("season", CONFIG.SEASON)
-      .order("match_id"))
-
-  ]);
-
+  const predictions = await readAll(() => state.db.rpc("game_picks", {
+    nick:state.user.username, player:userId
+  }).order("match_id"));
   if (state.user?.id !== userId) return;
-
-  if (profileResult.error) throw profileResult.error;
-
-  state.profile = profileResult.data;
-
+  state.profile = state.user;
+  for (const p of predictions) {
+    if (p.edited) state.drafts.delete(Number(p.match_id));
+  }
   state.predictions = new Map(
     predictions.map(p => [Number(p.match_id), p])
   );
@@ -318,13 +312,13 @@ function scoreControl(side, value, id, teamId) {
 
   return `
     <div class="score-controls">
-      <button data-score="-1"
+      <button ${lockControls(id) ? "disabled" : ""} data-score="-1"
               data-side="${side}"
               data-id="${id}"
               aria-label="Уменьшить счёт, ${name}">−</button>
       <span class="score-value" aria-live="polite"
             id="score-${id}-${side}">${value}</span>
-      <button data-score="1"
+      <button ${lockControls(id) ? "disabled" : ""} data-score="1"
               data-side="${side}"
               data-id="${id}"
               aria-label="Увеличить счёт, ${name}">+</button>
@@ -337,8 +331,9 @@ function saveState(id) {
   const p = state.predictions.get(id);
   const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === p.finish_type;
   if (state.saving.has(id)) return ["busy", "Сохраняем…", "Отправка"];
-  if (unchanged) return ["saved", "✓ Прогноз сохранён", "✓ Сохранено"];
-  if (p) return ["edited", "Сохранить изменения", "Есть изменения"];
+  if (p?.edited) return ["saved","✓ Правка использована","✓ Сохранено"];
+  if (unchanged) return ["saved", "✓ Осталась 1 правка", "✓ Сохранено"];
+  if (p) return ["edited", "Использовать правку", "Есть изменения"];
   return ["new", "Сохранить прогноз", d.home || d.away || d.method ? "Черновик" : "Нет прогноза"];
 }
 
@@ -347,6 +342,7 @@ function syncCard(id, clearError = true) {
   if (!card) return;
   const [mode, title, badge] = saveState(id);
   const button = card.querySelector("[data-save]");
+  card.querySelectorAll("[data-score],[data-method]").forEach(b => b.disabled = !!lockControls(id));
   card.dataset.mode = mode;
   button.textContent = title;
   button.disabled = mode === "busy" || mode === "saved";
@@ -369,7 +365,7 @@ function predictionCard(match) {
   return `
     <article class="card pick" id="match-${id}" data-mode="${mode}">
       <div class="match-header">
-        <span class="kickoff"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>${timeLabel(match.start_at)} МСК</span>
+        <span class="kickoff"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>${match.status === "live" ? displayStatus(match) : timeLabel(match.start_at)+" МСК"}</span>
         <span class="pick-state" role="status">${badge}</span>
       </div>
 
@@ -390,7 +386,7 @@ function predictionCard(match) {
       <div class="methods" role="group" aria-label="Способ завершения">
         ${Object.entries(METHODS).map(([key, label]) => `
           <button
-            aria-pressed="${draft.method === key}" data-method="${key}"
+            ${lockControls(id) ? "disabled" : ""} aria-pressed="${draft.method === key}" data-method="${key}"
             data-id="${id}"
             class="${draft.method === key ? "active" : ""}">
             ${label}
@@ -398,6 +394,7 @@ function predictionCard(match) {
         `).join("")}
       </div>
 
+      <div class="muted" style="text-align:center;font-size:13px">Приём до начала 2-го периода</div>
       <button class="primary save-button"
               data-save="${id}"
               ${mode === "busy" || mode === "saved" ? "disabled" : ""}>${title}</button>
@@ -536,49 +533,21 @@ async function savePrediction(id) {
   }
 
   const userId = state.user.id;
+  const existing = state.predictions.get(id);
+  if (existing?.edited || saveState(id)[0] === "saved") return;
+  if (existing && !window.confirm("Сохранить " + draft.home + ":" + draft.away + " · " + METHODS[draft.method] + "? Это единственная правка.")) return;
   state.saving.add(id);
-
   syncCard(id);
-
   try {
-
-    const row = {
-      home_score: draft.home,
-      away_score: draft.away,
-      finish_type: draft.method
-    };
-
-    // Не используем upsert с полями идентификации:
-    // права UPDATE в базе ограничены счётом и методом.
-
-    const existing = state.predictions.get(id);
-
-    let result;
-
-    if (existing) {
-      result = await state.db
-        .from("predictions")
-        .update(row)
-        .eq("user_id", userId)
-        .eq("match_id", id)
-        .select()
-        .single();
-    } else {
-      result = await state.db
-        .from("predictions")
-        .insert({
-          ...row,
-          user_id: userId,
-          match_id: id
-        })
-        .select()
-        .single();
-    }
-
+    const result = await state.db.rpc("game_save", {
+      nick:state.user.username, game:id, h:draft.home, a:draft.away,
+      method:draft.method, is_edit:!!existing
+    });
     if (result.error) throw result.error;
 
     if (state.user?.id !== userId) return;
 
+    state.drafts.delete(id);
     state.predictions.set(id, result.data);
     if (state.tab === "predictions") showPredictionCount(availableMatches(state.predictionDate));
 
@@ -639,7 +608,7 @@ function scheduleCard(match) {
       ${canPredict(match) && Date.parse(match.start_at) <= Date.now() + CONFIG.PREDICTION_DAYS * 86400000 ? `
         <button class="save-button"
                 data-open-match="${Number(match.id)}">
-          Сделать прогноз
+          ${state.predictions.get(Number(match.id))?.edited ? "Мой прогноз" : state.predictions.has(Number(match.id)) ? "Изменить прогноз" : "Сделать прогноз"}
         </button>
       ` : ""}
     </article>
@@ -808,7 +777,7 @@ function drawPlayer(v = playerView) {
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
     </article>
-    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала матчей со статусом «В процессе» или «Завершён».") : `
+    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала второго периода.") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
           ${dates.some(d => d < date) ? "" : "disabled"}>‹</button>
@@ -825,9 +794,9 @@ function drawPlayer(v = playerView) {
 }
 
 async function loadPlayer(v, version) {
-  const rows = await readAll(() => state.db.from("prediction_results")
-    .select("match_id,home_score,away_score,finish_type,points")
-    .eq("user_id", v.player.user_id).eq("season", CONFIG.SEASON).order("match_id"));
+  const rows = await readAll(() => state.db.rpc("game_picks", {
+    nick:state.user.username,player:v.player.user_id
+  }).order("match_id"));
   if (version !== boardVersion || v !== playerView || state.user?.id !== v.viewer) return;
   populateDays(v, rows);
 }
@@ -838,7 +807,7 @@ function populateDays(v, rows) {
   for (const row of rows) {
     const match = matches.get(Number(row.match_id));
     if (!match) continue;
-    if (!v.own && (!["live","finished"].includes(match.status) ||
+    if (!v.own && ((match.status !== "finished" && match.prediction_phase !== "closed") ||
         !(Date.parse(match.start_at) <= Date.now()))) continue;
     const date = dateKey(match.start_at);
     if (!days.has(date)) days.set(date, []);
@@ -867,8 +836,7 @@ document.addEventListener("change", event => {
 
 async function rankedPlayers(userId) {
   const rows = await readAll(() => state.db
-    .from("leaderboard")
-    .select("*")
+    .rpc("game_board",{nick:state.user.username})
     .or(`season.eq.${CONFIG.SEASON},season.is.null`)
     .order("total_points", { ascending: false })
     .order("exact_predictions", { ascending: false })
@@ -973,30 +941,14 @@ async function renderProfile() {
   if (!state.user) {
     element.innerHTML = `
       <div class="card">
-        <p>Войди или зарегистрируйся для участия в игре.</p>
+        <p>Введи свой никнейм, чтобы участвовать в игре.</p>
         <button class="primary" data-login>Войти</button>
       </div>
     `;
     return;
   }
 
-  if (!state.profile) {
-    element.innerHTML = `
-      <div class="card">
-        <h3>Создание профиля</h3>
-        <form id="profile-form">
-          <label>Никнейм</label>
-          <input name="username"
-                 required minlength="3" maxlength="30"
-                 value="${esc(state.user.user_metadata?.username || "")}">
-          <button class="primary" type="submit">Сохранить</button>
-        </form>
-        <button data-logout>Выйти</button>
-      </div>
-    `;
-    return;
-  }
-
+  if (!state.profile) return;
   const userId = state.user.id;
   const v = {own:true, date:ownView?.date, rank:ownView?.rank || "—"};
   ownView = v;
@@ -1018,34 +970,6 @@ async function renderProfile() {
   drawPlayer(v);
 }
 
-async function createProfile(username) {
-
-  if (!state.user) throw new Error("Необходимо войти.");
-
-  const name = username.trim();
-
-  if (name.length < 3 || name.length > 30) {
-    throw new Error("Никнейм должен содержать от 3 до 30 символов.");
-  }
-
-  const { data, error } = await state.db
-    .from("profiles")
-    .insert({
-      id: state.user.id,
-      username: name
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  state.profile = data;
-  await renderProfile();
-  updateAccountButton();
-}
-
-// Авторизация
-
 function updateAccountButton() {
   $("account-button").textContent = state.user
     ? state.profile?.username || "Мой профиль"
@@ -1063,76 +987,24 @@ function openAuth() {
   $("auth-dialog").showModal();
 }
 
-function switchAuthMode() {
-
-  state.authMode =
-    state.authMode === "login" ? "register" : "login";
-
-  const register = state.authMode === "register";
-
-  $("auth-title").textContent =
-    register ? "Регистрация" : "Вход в игру";
-
-  $("auth-submit").textContent =
-    register ? "Зарегистрироваться" : "Войти";
-
-  $("auth-switch").textContent =
-    register ? "Уже есть аккаунт" : "Создать аккаунт";
-
-  $("username-label").hidden = !register;
-  $("username").required = register;
-  $("auth-message").textContent = "";
+const nickKey = "khl.game.nick";
+async function loginByNick(nick) {
+  const {data,error} = await state.db.rpc("game_login",{nick});
+  if (error) throw error;
+  return data;
 }
-
 async function submitAuth(event) {
-
   event.preventDefault();
-
-  if (!state.db) return;
-
-  const email = $("email").value.trim();
-  const password = $("password").value;
-  const username = $("username").value.trim();
-
+  const nick = $("username").value.trim();
   $("auth-submit").disabled = true;
   $("auth-message").textContent = "";
-
   try {
-
-    let result;
-
-    if (state.authMode === "register") {
-
-      result = await state.db.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { username },
-          emailRedirectTo: location.origin + location.pathname
-        }
-      });
-
-    } else {
-
-      result = await state.db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-    }
-
-    if (result.error) throw result.error;
-
-    $("password").value = "";
-
-    if (!result.data.session) {
-      $("auth-message").textContent =
-        "Проверь почту и подтверди регистрацию.";
-      return;
-    }
-
+    const user = await loginByNick(nick);
+    if (!user) throw new Error("Ник не найден. Проверь написание.");
+    localStorage.setItem(nickKey,user.username);
+    await applySession({user});
     $("auth-dialog").close();
-
+    $("username").value = "";
   } catch (error) {
     $("auth-message").textContent = error.message;
   } finally {
@@ -1161,11 +1033,7 @@ async function applySession(session) {
 
   updateAccountButton();
 
-  if (state.user && !state.profile && previousId !== state.user.id) {
-    showTab("profile");
-  } else {
-    await renderCurrentTab();
-  }
+  await renderCurrentTab();
 }
 
 // Навигация
@@ -1223,6 +1091,7 @@ document.addEventListener("click", async event => {
   if (!button) return;
 
   const data = button.dataset;
+  if (data.id && lockControls(Number(data.id))) return;
 
   if (data.backBoard !== undefined) {
     showTab("leaderboard");
@@ -1320,30 +1189,8 @@ document.addEventListener("click", async event => {
   if (data.login !== undefined) openAuth();
 
   if (data.logout !== undefined && state.db) {
-    const { error } = await state.db.auth.signOut();
-    if (error) notice(error.message, true);
-  }
-
-});
-
-document.addEventListener("submit", async event => {
-
-  if (event.target.id !== "profile-form") return;
-
-  event.preventDefault();
-
-  const username = new FormData(event.target).get("username");
-  const button = event.target.querySelector("button[type=submit]");
-
-  button.disabled = true;
-
-  try {
-    await createProfile(String(username));
-    notice("Профиль создан.");
-  } catch (error) {
-    notice("Ошибка создания профиля: " + error.message, true);
-  } finally {
-    button.disabled = false;
+    localStorage.removeItem(nickKey);
+    await applySession(null);
   }
 });
 
@@ -1352,7 +1199,7 @@ $("account-button").addEventListener("click", () => {
 });
 
 $("auth-form").addEventListener("submit", submitAuth);
-$("auth-switch").addEventListener("click", switchAuthMode);
+
 $("auth-close").addEventListener("click", () =>
   $("auth-dialog").close()
 );
@@ -1400,35 +1247,21 @@ async function init() {
 
   state.db = window.supabase.createClient(
     CONFIG.SUPABASE_URL,
-    CONFIG.SUPABASE_PUBLISHABLE_KEY
+    CONFIG.SUPABASE_PUBLISHABLE_KEY,
+    {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
   );
 
-  const { data, error } = await state.db.auth.getSession();
-
-  if (error) {
-    notice(error.message, true);
-    return;
-  }
-
-  state.user = data.session?.user || null;
-
+  const nick = localStorage.getItem(nickKey);
+  if (nick) state.user = await loginByNick(nick);
   await refresh();
-
   updateAccountButton();
 
-  state.db.auth.onAuthStateChange((event, session) => {
-
-    // Запросы к базе выполняются вне callback авторизации.
-
-    setTimeout(() => {
-      applySession(session).catch(error =>
-        notice(error.message, true)
-      );
-    }, 0);
-
-  });
-
   setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
+  setInterval(() => {
+    if (!document.hidden && state.matches.some(m => m.status !== "finished" &&
+        m.prediction_phase !== "closed" && Date.parse(m.start_at) <= Date.now() &&
+        Date.now()-Date.parse(m.start_at)<7200000)) refresh();
+  }, 15000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();
   });
