@@ -710,7 +710,6 @@ function scheduleCard(match) {
         ${teamCard(match.away_team_id, false, match.home_team_id)}
       </div>
 
-      ${schedulePrediction(match)}
 
       <button class="save-button" data-match-details="${Number(match.id)}">Подробнее</button>
     </article>
@@ -922,7 +921,7 @@ function drawPlayer(v = playerView) {
     ["Точные", Number(p.exact_predictions)], ["С очками", rate]
   ];
   $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
-    ${v.own ? "" : '<button data-back-board>← К рейтингу</button>'}
+    ${v.own ? "" : '<button data-back-board>← К противостоянию</button>'}
     <article class="player-panel card">
       <div class="muted">КХЛ · Сезон ${esc(CONFIG.SEASON)}</div>
       <div class="profile-identity">${playerAvatar(p.username)}<h3>${esc(p.username)}</h3></div>
@@ -1033,7 +1032,7 @@ async function renderLeaderboard() {
   const element = $("leaderboard-table");
   const userId = state.user?.id;
   if (!userId) {
-    element.innerHTML = empty("Войди, чтобы увидеть рейтинг игроков.");
+    element.innerHTML = empty("Войди, чтобы увидеть противостояние.");
     return;
   }
   const players = await rankedPlayers(userId);
@@ -1048,16 +1047,25 @@ async function renderLeaderboard() {
     closePlayer();
   }
   if (!players.length) {
-    element.innerHTML = empty("Рейтинг пока пуст.");
+    element.innerHTML = empty("Пока нет участников.");
     return;
   }
 
-  const leadingPoints = Math.max(...players.map(p => Number(p.total_points)));
-  element.innerHTML = `<div class="ranking-cards">${players.map((p,index) => `
-    <button type="button" class="ranking-card ${p.user_id === userId ? "ranking-own" : ""}" data-player="${index}" aria-label="Профиль игрока ${esc(p.username)}">
-      <span class="ranking-heading"><span class="ranking-place">${index+1}</span>${playerAvatar(p.username)}<strong>${esc(p.username)}${p.user_id === userId ? " (ты)" : ""}</strong>${Number(p.total_points) === leadingPoints ? '<span class="ranking-crown" aria-label="Лидер">♛</span>' : ""}<span aria-hidden="true">›</span></span>
-      <span class="ranking-metrics"><span><b>${Number(p.played_predictions)}</b><small>Прогнозы</small></span><span><b>${Number(p.exact_predictions)}</b><small>Точные</small></span><span><b>${Number(p.total_points)}</b><small>Очки</small></span></span>
-    </button>`).join("")}</div>`;
+  const left = players.find(p => String(p.username).trim().toLocaleLowerCase("ru-RU") === "dimasta") || players.find(p => p.user_id === userId) || players[0];
+  const right = players.find(p => String(p.username).trim().toLocaleLowerCase("ru-RU") === "жена" && p.user_id !== left.user_id) || players.find(p => p.user_id !== left.user_id);
+  const maxPoints = Math.max(...players.map(p => Number(p.total_points)));
+  const side = p => {
+    if (!p) return '<div class="duel-player duel-empty">Ожидаем игрока</div>';
+    const index = players.indexOf(p);
+    return `<button type="button" data-player="${index}" class="duel-player ${p.user_id === userId ? "duel-own" : ""}" aria-label="Открыть профиль ${esc(p.username)}">
+      ${Number(p.total_points) === maxPoints ? '<span class="duel-crown" aria-label="Лидер">♛</span>' : '<span class="duel-crown" aria-hidden="true"></span>'}
+      ${playerAvatar(p.username)}<strong class="duel-name">${esc(p.username)}${p.user_id === userId ? " (ты)" : ""}</strong>
+      <span class="duel-points">${Number(p.total_points)}</span><small>очков</small>
+      <span class="duel-details"><span>Прогнозы <b>${Number(p.played_predictions)}</b></span><span>Точные <b>${Number(p.exact_predictions)}</b></span></span>
+    </button>`;
+  };
+  const extras = players.filter(p => p !== left && p !== right);
+  element.innerHTML = `<div class="duel-card card"><div class="duel-sides">${side(left)}<span class="duel-versus">VS</span>${side(right)}</div></div>${extras.length ? '<h3>Другие игроки</h3><div class="duel-extra">'+extras.map(side).join("")+'</div>' : ""}`;
   element.querySelectorAll("[data-player]").forEach(button => {
     button.onclick = () => {
       const index = Number(button.dataset.player);
@@ -1065,10 +1073,10 @@ async function renderLeaderboard() {
       const v = {player: players[index], rank: index + 1, viewer: userId};
       playerView = v;
       element.classList.remove("table-wrapper");
-      element.innerHTML = '<button data-back-board>← К рейтингу</button>' + empty("Загружаем прогнозы…");
+      element.innerHTML = '<button data-back-board>← К противостоянию</button>' + empty("Загружаем прогнозы…");
       element.scrollIntoView({block:"nearest"});
       loadPlayer(v, ++boardVersion).catch(() => {
-        if (v === playerView) element.innerHTML = '<button data-back-board>← К рейтингу</button>' +
+        if (v === playerView) element.innerHTML = '<button data-back-board>← К противостоянию</button>' +
           empty("Не удалось загрузить прогнозы. Открой профиль ещё раз.");
       });
     };
