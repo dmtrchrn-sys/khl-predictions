@@ -144,7 +144,7 @@ async function readAll(query) {
 
 async function loadPublicData() {
 
-  const [teams, stats, matches] = await Promise.all([
+  const [teams, stats, matches, liveScores] = await Promise.all([
 
     readAll(() => state.db
       .from("teams")
@@ -162,7 +162,8 @@ async function loadPublicData() {
       .select("*")
       .eq("season", CONFIG.SEASON)
       .order("start_at")
-      .order("id"))
+      .order("id")),
+    readAll(() => state.db.from("live_scores").select("*").order("match_id"))
 
   ]);
 
@@ -174,7 +175,8 @@ async function loadPublicData() {
     stats.map(t => [Number(t.team_id), t])
   );
 
-  state.matches = matches;
+  const liveByMatch = new Map(liveScores.map(row => [Number(row.match_id), row]));
+  state.matches = matches.map(match => ({...match, live: liveByMatch.get(Number(match.id))}));
 
   updateTeamFilter();
 }
@@ -595,15 +597,16 @@ function schedulePrediction(match) {
 function scheduleCard(match) {
 
   const finished = match.status === "finished";
-  const score = finished
-    ? `${match.home_score} : ${match.away_score}`
-    : "— : —";
+  const live = !finished && match.live && Date.now() - Date.parse(match.live.observed_at) < 15 * 60000 ? match.live : null;
+  const score = finished ? `${match.home_score} : ${match.away_score}` : live ? `${live.home_score} : ${live.away_score}` : "— : —";
+  const periods = {1:"1-й период",10:"Первый перерыв",2:"2-й период",20:"Второй перерыв",3:"3-й период",30:"Перерыв",4:"Овертайм",5:"Буллиты"};
+  const liveStatus = live ? "LIVE · " + (periods[live.period] || "В процессе") : displayStatus(match);
 
   return `
     <article class="card">
       <div class="match-header">
         <span>${timeLabel(match.start_at)} МСК</span>
-        <span>${esc(displayStatus(match))}</span>
+        <span>${esc(liveStatus)}</span>
       </div>
 
       <div class="match-teams">
