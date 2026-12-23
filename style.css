@@ -754,12 +754,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pick .team { width:100%; }
 .team-name { font-size:18px; letter-spacing:-.3px; }
 .team-stat { font-size:13px; color:#bbcee6; margin-top:1px; }
-.team-logo { width:62px; height:62px; margin-bottom:6px; }
-.logo-fallback {
-  background:linear-gradient(145deg,hsl(var(--club),55%,39%),hsl(var(--club),55%,19%));
-  color:white; border:2px solid #ffffff54; font-weight:900; letter-spacing:-.5px; font-style:italic;
-}
-.small-logo .logo-fallback { font-size:9px; border-width:1px; }
 .form-dots { gap:0; margin-top:8px; }
 .dot { margin:0 2px; }
 .pick .dot { width:18px; height:18px; font-size:11px; font-weight:700; line-height:18px; border-radius:5px; }
@@ -834,8 +828,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   .rules { margin-top:12px; }
   .pick { padding:14px; }
   .team-name { font-size:16px; }
-  .team-logo { height:52px; width:52px; }
-  .logo-fallback { font-size:16px; }
   #prediction-list .match-teams { gap:0; }
   #prediction-list .match-teams::after { display:none; }
   .pick .match-teams>div:first-child { margin-right:10px; }
