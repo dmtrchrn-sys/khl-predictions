@@ -916,3 +916,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .player-line .player-result { background:rgba(151, 173, 211, .11); border:1px solid rgba(151, 173, 211, .32); }
 .player-line .player-prediction b { color:#80eee4; }
 .player-line .player-result b { color:#e0e9ff; }
+
+.profile-analysis h3 { margin:0 0 12px; }
+.profile-analysis-rates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.profile-analysis-rates div {background:rgba(77,224,214,.09);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;}
+.profile-analysis-rates b {font-size:22px;color:#80eee4;}
+.profile-analysis-rates span,.profile-team-stat span {font-size:13px;color:#aebed0;}
+.profile-analysis p {font-size:12px;line-height:1.45;}
+.profile-team-stat {display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1);}
+.profile-team-stat strong {font-size:14px;}

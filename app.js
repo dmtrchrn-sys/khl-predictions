@@ -774,6 +774,33 @@ function gameCard(g) {
   </article>`;
 }
 
+function personalPredictionStats(rows) {
+  const matches = new Map(state.matches.map(m => [Number(m.id), m]));
+  const teams = new Map();
+  let total = 0, winners = 0, exact = 0;
+  for (const row of rows) {
+    const m = matches.get(Number(row.match_id));
+    if (!m || m.status !== "finished" || row.points == null ||
+        [row.home_score,row.away_score,m.home_score,m.away_score].some(x => x == null)) continue;
+    total++;
+    if (Math.sign(Number(row.home_score)-Number(row.away_score)) === Math.sign(Number(m.home_score)-Number(m.away_score))) winners++;
+    if (Number(row.home_score) === Number(m.home_score) && Number(row.away_score) === Number(m.away_score)) exact++;
+    for (const id of [m.home_team_id,m.away_team_id]) {
+      const key = Number(id), entry = teams.get(key) || {id:key,count:0,points:0};
+      entry.count++; entry.points += Number(row.points); teams.set(key,entry);
+    }
+  }
+  const ranked = [...teams.values()].sort((a,b) => b.points/b.count-a.points/a.count || a.id-b.id);
+  const percentage = n => total ? (100*n/total).toLocaleString("ru-RU",{maximumFractionDigits:1})+"%" : "—";
+  const teamText = (item, peers) => {
+    if (!item) return "—";
+    const tied = peers.filter(x => Math.abs(x.points/x.count-item.points/item.count)<1e-10);
+    const names = tied.map(x => esc(state.teams.get(x.id)?.name || "Команда")).join(", ");
+    return names + " · " + (item.points/item.count).toLocaleString("ru-RU",{maximumFractionDigits:2}) + " очк. в среднем · " + tied.map(x => x.count).join(", ") + " матчей";
+  };
+  return {total,winners:percentage(winners),exact:percentage(exact),best:teamText(ranked[0],ranked),worst:teamText(ranked[ranked.length-1],ranked)};
+}
+
 function drawPlayer(v = playerView) {
   if (!v || !v.days) return;
   const { player: p, days, date } = v;
@@ -794,6 +821,17 @@ function drawPlayer(v = playerView) {
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
     </article>
+    ${v.own && v.personal ? `<article class="card profile-analysis">
+      <h3>Точность прогнозов</h3>
+      <div class="profile-analysis-rates">
+        <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
+        <div><b>${v.personal.exact}</b><span>Точных счетов</span></div>
+      </div>
+      <p class="muted">Рассчитано по завершённым матчам · ${v.personal.total}</p>
+      <div class="profile-team-stat"><span>Самая удачная команда</span><strong>${v.personal.best}</strong></div>
+      <div class="profile-team-stat"><span>Самая неудачная команда</span><strong>${v.personal.worst}</strong></div>
+      <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
+    </article>` : ""}
     ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала второго периода.") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
@@ -971,6 +1009,7 @@ async function renderProfile() {
   ownView = v;
   const rows = [...state.predictions.values()];
   const scored = rows.filter(r => r.points != null);
+  v.personal = personalPredictionStats(rows);
   v.player = {
     username: state.profile.username,
     played_predictions: scored.length,
