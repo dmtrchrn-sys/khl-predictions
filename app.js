@@ -651,6 +651,30 @@ function schedulePrediction(match) {
   return `<div class="schedule-prediction schedule-prediction--${result}"><span>Твой прогноз ${esc(p.home_score)}:${esc(p.away_score)} · ${esc(METHODS[p.finish_type] || "")}</span><strong>${label}${points}</strong></div>`;
 }
 
+let matchDetailsRequest = 0;
+async function showMatchDetails(id) {
+  const m = state.matches.find(x => Number(x.id) === id);
+  if (!m) return;
+  const request = ++matchDetailsRequest, dialog = $("match-details-dialog"), content = $("match-details-content");
+  const name = teamId => esc(state.teams.get(Number(teamId))?.name || "Команда");
+  const final = m.status === "finished", live = m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
+  const score = final ? esc(m.home_score)+":"+esc(m.away_score) : live ? esc(m.live.home_score)+":"+esc(m.live.away_score) : "— : —";
+  content.innerHTML = `<h2 id="match-details-title">${name(m.home_team_id)} — ${name(m.away_team_id)}</h2><p class="match-detail-score">${score}</p><p class="muted">${esc(dateLabel(m.start_at))} · ${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</p><div id="period-details" aria-live="polite">${final || live ? "Загружаем счёт по периодам…" : "Матч ещё не начался."}</div><div class="match-detail-row"><span>Броски</span><span>Нет данных</span></div><div class="match-detail-row"><span>Штрафы</span><span>Нет данных</span></div><p class="match-detail-note">Броски и штрафы пока не передаются подключённым источником.</p><button type="button" data-close-match-details class="club-close">Закрыть</button>`;
+  if (!dialog.open) dialog.showModal();
+  if (!final && !live) return;
+  try {
+    const {data,error} = await state.db.rpc("match_period_scores",{game_id:id});
+    if (request !== matchDetailsRequest || !dialog.open) return;
+    const target = $("period-details");
+    if (error || !data) { target.textContent = "Счёт по периодам временно недоступен."; return; }
+    const fields = [["first_period","1-й период"],["second_period","2-й период"],["third_period","3-й период"],["overtime","Овертайм"],["bullitt","Буллиты"]];
+    const rows = fields.filter(([key]) => typeof data[key] === "string" && /^\d{1,2}:\d{1,2}$/.test(data[key]));
+    target.innerHTML = rows.length ? rows.map(([key,label]) => `<div class="match-detail-row"><span>${label}</span><strong>${esc(data[key])}</strong></div>`).join("") : "Счёт по периодам пока недоступен.";
+  } catch {
+    if (request === matchDetailsRequest && dialog.open) $("period-details").textContent = "Счёт по периодам временно недоступен.";
+  }
+}
+
 function scheduleCard(match) {
 
   const finished = match.status === "finished";
@@ -679,12 +703,7 @@ function scheduleCard(match) {
 
       ${schedulePrediction(match)}
 
-      ${canPredict(match) && Date.parse(match.start_at) <= Date.now() + CONFIG.PREDICTION_DAYS * 86400000 ? `
-        <button class="save-button"
-                data-open-match="${Number(match.id)}">
-          ${state.predictions.get(Number(match.id))?.edited ? "Мой прогноз" : state.predictions.has(Number(match.id)) ? "Изменить прогноз" : "Сделать прогноз"}
-        </button>
-      ` : ""}
+      <button class="save-button" data-match-details="${Number(match.id)}">Подробнее</button>
     </article>
   `;
 }
@@ -1209,6 +1228,8 @@ document.addEventListener("click", async event => {
   if (!button) return;
 
   const data = button.dataset;
+  if (data.matchDetails !== undefined) { await showMatchDetails(Number(data.matchDetails)); return; }
+  if (data.closeMatchDetails !== undefined) { matchDetailsRequest++; $("match-details-dialog").close(); return; }
   if (data.club !== undefined) { showClubDetails(Number(data.club), Number(data.opponent) || null); return; }
   if (data.closeClub !== undefined) { $("club-dialog").close(); return; }
   if (data.id && lockControls(Number(data.id))) return;

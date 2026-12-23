@@ -943,3 +943,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .club-note { font-size:12px; line-height:1.45; color:#a9bacb; }
 .club-close { width:100%; margin-top:12px; border:1px solid var(--club-color); background:#233345; color:#fff; border-radius:10px; padding:12px; cursor:pointer; }
 @media (max-width:380px) { #club-dialog { padding:15px; font-size:14px; } }
+
+#match-details-dialog { width:min(92vw,480px); max-height:85vh; overflow:auto; color:#eef6ff; background:#101b29; border:1px solid #398c91; border-radius:18px; padding:20px; box-shadow:0 18px 60px #000a; }
+#match-details-dialog::backdrop { background:#020813cc; }
+#match-details-dialog h2 { font-size:19px; margin:0; }
+.match-detail-score { font-size:30px; font-weight:700; color:#80eee4; margin:14px 0 4px; }
+.match-detail-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ffffff1c; }
+.match-detail-note { font-size:12px; line-height:1.4; color:#a9bacb; }
+#match-details-dialog .club-close { border-color:#398c91; }
