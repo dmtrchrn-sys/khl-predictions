@@ -1154,7 +1154,7 @@ async function applySession(session) {
 
   updateAccountButton();
 
-  if (state.user && !state.profile) {
+  if (state.user && !state.profile && previousId !== state.user.id) {
     showTab("profile");
   } else {
     await renderCurrentTab();
@@ -1365,6 +1365,8 @@ $("today-button").addEventListener("click", () => {
 
 async function init() {
 
+  if (window.history && "scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+  window.scrollTo?.(0, 0);
   $("season").textContent = CONFIG.SEASON;
   $("schedule-date").value = dateKey();
 
