@@ -921,7 +921,7 @@ function drawPlayer(v = playerView) {
     ["Точные", Number(p.exact_predictions)], ["С очками", rate]
   ];
   $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
-    ${v.own ? "" : '<button data-back-board>← К противостоянию</button>'}
+    ${v.own ? "" : '<button data-back-board>← К битве</button>'}
     <article class="player-panel card">
       <div class="muted">КХЛ · Сезон ${esc(CONFIG.SEASON)}</div>
       <div class="profile-identity">${playerAvatar(p.username)}<h3>${esc(p.username)}</h3></div>
@@ -1032,7 +1032,7 @@ async function renderLeaderboard() {
   const element = $("leaderboard-table");
   const userId = state.user?.id;
   if (!userId) {
-    element.innerHTML = empty("Войди, чтобы увидеть противостояние.");
+    element.innerHTML = empty("Войди, чтобы увидеть битву.");
     return;
   }
   const players = await rankedPlayers(userId);
@@ -1073,10 +1073,10 @@ async function renderLeaderboard() {
       const v = {player: players[index], rank: index + 1, viewer: userId};
       playerView = v;
       element.classList.remove("table-wrapper");
-      element.innerHTML = '<button data-back-board>← К противостоянию</button>' + empty("Загружаем прогнозы…");
+      element.innerHTML = '<button data-back-board>← К битве</button>' + empty("Загружаем прогнозы…");
       element.scrollIntoView({block:"nearest"});
       loadPlayer(v, ++boardVersion).catch(() => {
-        if (v === playerView) element.innerHTML = '<button data-back-board>← К противостоянию</button>' +
+        if (v === playerView) element.innerHTML = '<button data-back-board>← К битве</button>' +
           empty("Не удалось загрузить прогнозы. Открой профиль ещё раз.");
       });
     };
