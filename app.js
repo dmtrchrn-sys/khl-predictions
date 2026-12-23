@@ -844,6 +844,7 @@ function dayTotal(games) {
 
 function pointsExplanation(g) {
   const m = g.match;
+  if (Number(g.points) === 7 && g.points != null && m?.status === "finished") return `<div class="points-explanation"><span>За что начислены очки</span><strong>Победитель, способ завершения и разница шайб</strong></div>`;
   if (g.points == null || m?.status !== "finished" ||
       [g.home_score,g.away_score,g.finish_type,m.home_score,m.away_score,m.finish_type].some(x => x == null)) return "";
   const ph = Number(g.home_score), pa = Number(g.away_score), ah = Number(m.home_score), aa = Number(m.away_score);

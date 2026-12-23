@@ -60,20 +60,7 @@
   <section id="predictions" class="page">
     <h2>Прогнозы на матчи</h2>
 
-    <details class="rules">
-      <summary>Как начисляются очки</summary>
-      <div class="rules-grid">
-        <span>Точный счёт + способ завершения</span><b>10</b>
-        <span>Победитель + способ завершения + разница шайб</span><b>7</b>
-        <span>Победитель + способ завершения</span><b>5</b>
-        <span>Победитель + разница шайб</span><b>5</b>
-        <span>Победитель</span><b>3</b>
-        <span>Способ завершения</span><b>2</b>
-      </div>
-      <p class="muted">
-        Очки не суммируются. Засчитывается лучший результат.
-      </p>
-    </details>
+    
 
     <div class="prediction-navigation">
 
@@ -144,6 +131,20 @@
 
   <section id="leaderboard" class="page" hidden>
     <h2>Битва</h2>
+    <details class="rules">
+      <summary>Как начисляются очки</summary>
+      <div class="rules-grid">
+        <span>Точный счёт + способ завершения</span><b>10</b>
+        <span>Победитель + способ завершения + разница шайб</span><b>7</b>
+        <span>Победитель + способ завершения</span><b>5</b>
+        <span>Победитель + разница шайб</span><b>5</b>
+        <span>Победитель</span><b>3</b>
+        <span>Способ завершения</span><b>2</b>
+      </div>
+      <p class="muted">
+        Очки не суммируются. Засчитывается лучший результат.
+      </p>
+    </details>
     <div id="leaderboard-table" class="table-wrapper"></div>
   </section>
 
@@ -184,7 +185,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=points7"></script>
+<script src="app.js?v=rules7b"></script>
 
 </body>
 </html>
