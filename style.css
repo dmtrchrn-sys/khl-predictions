@@ -961,3 +961,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .rival-row span:first-child { flex:1 1 100px; overflow-wrap:anywhere; }
 .rival-row strong { color:#80eee4; font-size:17px; }
 .rival-row span:nth-child(3) { color:#b8c8d9; font-size:13px; }
+
+/* В турнирной таблице логотипы отображаются без цветовой подсветки. */
+.team-cell .logo-slot[style*="--club-color"] { box-shadow: none; }
