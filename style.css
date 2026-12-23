@@ -986,3 +986,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .profile-team-list li span { font-size:12px; color:#aebed0; margin-top:2px; }
 .profile-analysis-rates { grid-template-columns:1fr; }
 @media (max-width:480px) { .header-inner { min-height:74px; } .header .brand h1 { font-size:16px; } }
+
+/* Компактные переключатели и статистика профиля */
+#conference-selector button.active::before { content:none; }
+#conference-selector button.active { box-shadow:none; }
+.header-inner { justify-content:center; }
+.header .brand { width:100%; justify-content:center; text-align:center; }
+.header .brand > div { display:flex; flex-direction:column; align-items:center; }
+.header .brand h1 { font-size:clamp(16px, 3vw, 25px); letter-spacing:clamp(.06em, .3vw, .16em); line-height:1.15; }
+.header-subtitle { font-size:clamp(10px, 1.4vw, 13px); letter-spacing:.16em; }
+.profile-team-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; list-style:none; padding:0; margin:8px 0 0; counter-reset:team-rank; }
+.profile-team-list li { min-width:0; counter-increment:team-rank; background:rgba(255,255,255,.045); border-radius:8px; padding:7px 5px; text-align:center; overflow-wrap:anywhere; line-height:1.2; }
+.profile-team-list li::before { content:counter(team-rank) ". "; font-size:11px; color:#8fdad9; }
+.profile-team-list li strong { display:inline; font-size:12px; }
+.profile-team-list li span { display:block; font-size:10px; margin-top:4px; white-space:normal; }
+@media (max-width:380px) { .header .brand h1 { font-size:clamp(13px,4.3vw,16px); letter-spacing:.04em; } .header .brand-icon { width:36px; height:36px; } }
