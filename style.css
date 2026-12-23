@@ -1079,3 +1079,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #schedule .schedule-date-field input,#schedule .schedule-filter-controls select { font-size:14px; }
   #schedule-list .card { padding:14px; }
 }
+
+/* Подписи и значения в фильтрах расписания */
+#schedule .schedule-date-field,
+#schedule .schedule-filter-controls label { height:64px; padding:8px 12px; justify-content:flex-start; gap:3px; }
+#schedule .schedule-date-field > span,
+#schedule .schedule-filter-controls label > span { display:block; position:static; flex:none; margin:0; padding:0; color:#b6cad8; font-size:12px; font-weight:600; line-height:16px; }
+#schedule .schedule-date-field input,
+#schedule .schedule-filter-controls select { display:block; flex:none; height:25px; min-height:0; padding:0; margin:0; font-size:15px; line-height:25px; color:#f4fbff; }
+#schedule .schedule-arrow,#schedule .schedule-today { height:64px; }
+@media (max-width:480px) {
+  #schedule .schedule-date-field,#schedule .schedule-filter-controls label { height:60px; padding:7px 9px; }
+  #schedule .schedule-arrow { height:60px; }
+  #schedule .schedule-today { height:38px; }
+  #schedule .schedule-date-field input,#schedule .schedule-filter-controls select { font-size:14px; }
+}
