@@ -282,8 +282,10 @@ function teamCard(teamId, showStats = true) {
         <div class="team-stat">
           ${stats.rank} место · ${conference}
         </div>
-        <div class="team-stat">
-          ${stats.wins} В / ${stats.losses} П
+        <div class="team-stat team-record" role="group" aria-label="Победы: ${esc(stats.wins)}. Поражения: ${esc(stats.losses)}">
+          <span class="record-wins" aria-hidden="true">${esc(stats.wins)} В</span>
+          <span aria-hidden="true">·</span>
+          <span class="record-losses" aria-hidden="true">${esc(stats.losses)} П</span>
         </div>
         ${formDots(teamId)}
       ` : ""}
