@@ -242,7 +242,7 @@ function formDots(teamId) {
         win ? "Победа" : "Поражение"
       ].join(" · ");
 
-      return `<span class="dot ${win ? "win" : "loss"}"
+      return `<span class="dot ${win ? "win" : "loss"}" role="img"
         title="${esc(label)}"
         aria-label="${esc(label)}"></span>`;
     }).join("")
@@ -251,8 +251,8 @@ function formDots(teamId) {
 
 function teamLogo(team, small = false) {
   const logo = safeLogo(team?.logo);
-  const initials = esc(String(team?.name || "?").trim().slice(0, 2).toUpperCase());
-  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><span class="logo-fallback">${initials}</span>${logo ? `<img src="${esc(logo)}" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()">` : ""}</span>`;
+  const initials = esc(String(team?.name || "?").trim().slice(0, 3).toUpperCase());
+  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><span class="logo-fallback" style="--club:${(Number(team?.id)||0)*47%360}">${initials}</span>${logo ? `<img src="${esc(logo)}" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()">` : ""}</span>`;
 }
 
 
@@ -306,22 +306,50 @@ function getDraft(matchId) {
   return state.drafts.get(id);
 }
 
-function scoreControl(side, value, id) {
+function scoreControl(side, value, id, teamId) {
+  const name = esc(state.teams.get(Number(teamId))?.name || (side === "home" ? "Хозяева" : "Гости"));
 
   return `
     <div class="score-controls">
       <button data-score="-1"
               data-side="${side}"
               data-id="${id}"
-              aria-label="Уменьшить счёт">−</button>
-      <span class="score-value"
+              aria-label="Уменьшить счёт, ${name}">−</button>
+      <span class="score-value" aria-live="polite"
             id="score-${id}-${side}">${value}</span>
       <button data-score="1"
               data-side="${side}"
               data-id="${id}"
-              aria-label="Увеличить счёт">+</button>
+              aria-label="Увеличить счёт, ${name}">+</button>
     </div>
   `;
+}
+
+function saveState(id) {
+  const d = getDraft(id);
+  const p = state.predictions.get(id);
+  const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === p.finish_type;
+  if (state.saving.has(id)) return ["busy", "Сохраняем…", "Отправка"];
+  if (unchanged) return ["saved", "✓ Прогноз сохранён", "✓ Сохранено"];
+  if (p) return ["edited", "Сохранить изменения", "Есть изменения"];
+  return ["new", "Сохранить прогноз", d.home || d.away || d.method ? "Черновик" : "Нет прогноза"];
+}
+
+function syncCard(id, clearError = true) {
+  const card = $(`match-${id}`);
+  if (!card) return;
+  const [mode, title, badge] = saveState(id);
+  const button = card.querySelector("[data-save]");
+  card.dataset.mode = mode;
+  button.textContent = title;
+  button.disabled = mode === "busy" || mode === "saved";
+  card.querySelector(".pick-state").textContent = badge;
+  const msg = $(`message-${id}`);
+  if (clearError || !msg.classList.contains("error")) {
+    const p = state.predictions.get(id);
+    matchMessage(id, mode === "edited" ?
+      `В игре пока ${p.home_score}:${p.away_score} · ${METHODS[p.finish_type]}` : "");
+  }
 }
 
 function predictionCard(match) {
@@ -330,32 +358,32 @@ function predictionCard(match) {
   const draft = getDraft(id);
   const saved = state.predictions.get(id);
 
+  const [mode, title, badge] = saveState(id);
   return `
-    <article class="card" id="match-${id}">
+    <article class="card pick" id="match-${id}" data-mode="${mode}">
       <div class="match-header">
-        <span class="wide-label">${esc(dateLabel(match.start_at))}</span>
-        <span class="phone-label">${saved ? "✓ Сохранён" : "Матч КХЛ"}</span>
-        <span>${timeLabel(match.start_at)} МСК</span>
+        <span class="kickoff"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>${timeLabel(match.start_at)} МСК</span>
+        <span class="pick-state" role="status">${badge}</span>
       </div>
 
       <div class="match-teams">
         <div>
           ${teamCard(match.home_team_id)}
-          ${scoreControl("home", draft.home, id)}
+          ${scoreControl("home", draft.home, id, match.home_team_id)}
         </div>
 
         <div class="muted">VS</div>
 
         <div>
           ${teamCard(match.away_team_id)}
-          ${scoreControl("away", draft.away, id)}
+          ${scoreControl("away", draft.away, id, match.away_team_id)}
         </div>
       </div>
 
-      <div class="methods">
+      <div class="methods" role="group" aria-label="Способ завершения">
         ${Object.entries(METHODS).map(([key, label]) => `
           <button
-            data-method="${key}"
+            aria-pressed="${draft.method === key}" data-method="${key}"
             data-id="${id}"
             class="${draft.method === key ? "active" : ""}">
             ${label}
@@ -365,18 +393,10 @@ function predictionCard(match) {
 
       <button class="primary save-button"
               data-save="${id}"
-              ${state.saving.has(id) ? "disabled" : ""}>
-        ${saved ? "Обновить прогноз" : "Сохранить прогноз"}
-      </button>
+              ${mode === "busy" || mode === "saved" ? "disabled" : ""}>${title}</button>
 
-      <div id="message-${id}" class="match-message">
-        ${saved ? `
-          <span class="saved">
-            Сохранён: ${saved.home_score}:${saved.away_score}
-            · ${esc(METHODS[saved.finish_type])}
-          </span>
-        ` : ""}
-      </div>
+      <div id="message-${id}" role="status" class="match-message">${mode === "edited" ?
+        `В игре пока ${saved.home_score}:${saved.away_score} · ${esc(METHODS[saved.finish_type])}` : ""}</div>
     </article>
   `;
 }
@@ -511,8 +531,7 @@ async function savePrediction(id) {
   const userId = state.user.id;
   state.saving.add(id);
 
-  const button = document.querySelector(`[data-save="${id}"]`);
-  if (button) button.disabled = true;
+  syncCard(id);
 
   try {
 
@@ -556,23 +575,11 @@ async function savePrediction(id) {
     state.predictions.set(id, result.data);
     if (state.tab === "predictions") showPredictionCount(availableMatches(state.predictionDate));
 
-    const current = document.querySelector(`[data-save="${id}"]`);
-    if (current) current.textContent = "Обновить прогноз";
-    const label = document.querySelector(`#match-${id} .phone-label`);
-    if (label) label.textContent = "✓ Сохранён";
-
-    matchMessage(
-      id,
-      `Прогноз сохранён: ${draft.home}:${draft.away} · ` +
-      METHODS[draft.method]
-    );
-
   } catch (error) {
-    matchMessage(id, "Не удалось сохранить: " + error.message, true);
+    if (state.user?.id === userId) matchMessage(id, "Не удалось сохранить: " + error.message, true);
   } finally {
     state.saving.delete(id);
-    const current = document.querySelector(`[data-save="${id}"]`);
-    if (current) current.disabled = false;
+    if (state.user?.id === userId) syncCard(id, false);
   }
 }
 
@@ -797,10 +804,10 @@ function drawPlayer(v = playerView) {
     ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала матчей со статусом «В процессе» или «Завершён».") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
-          ${dates.some(d => d < date) ? "" : "disabled"}>❮</button>
+          ${dates.some(d => d < date) ? "" : "disabled"}>‹</button>
         <input type="date" id="${v.own ? "own-date" : "player-date"}" aria-label="Дата прогнозов по Москве" value="${date}">
         <button data-player-step="1" aria-label="Следующий день с прогнозами"
-          ${dates.some(d => d > date) ? "" : "disabled"}>❯</button>
+          ${dates.some(d => d > date) ? "" : "disabled"}>›</button>
       </div>
       <div class="player-day"><span>${esc(dateLabel(date+"T12:00:00Z"))} · МСК</span>
         <strong>Очки за день · ${dayTotal(games)}</strong></div>
@@ -1234,10 +1241,11 @@ document.addEventListener("click", async event => {
     state.conference = data.conference;
 
     document.querySelectorAll("[data-conference]")
-      .forEach(b => b.classList.toggle(
-        "active",
-        b.dataset.conference === state.conference
-      ));
+      .forEach(b => {
+        const active = b.dataset.conference === state.conference;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
 
     renderStandings();
   }
@@ -1257,6 +1265,7 @@ document.addEventListener("click", async event => {
 
     const element = $(`score-${id}-${side}`);
     if (element) element.textContent = draft[side];
+    syncCard(id);
   }
 
   if (data.method && METHODS[data.method]) {
@@ -1267,10 +1276,12 @@ document.addEventListener("click", async event => {
 
     document.querySelectorAll(
       `[data-method][data-id="${id}"]`
-    ).forEach(b => b.classList.toggle(
-      "active",
-      b.dataset.method === data.method
-    ));
+    ).forEach(b => {
+      const active = b.dataset.method === data.method;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    syncCard(id);
   }
 
   if (data.save !== undefined) {

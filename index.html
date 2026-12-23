@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=mobile1">
+  <link rel="stylesheet" href="style.css?v=ice3">
 </head>
 <body>
 
@@ -62,10 +62,9 @@
 
   <section id="predictions" class="page">
     <h2>Прогнозы на матчи</h2>
-    <p class="muted">Угадай счёт и способ завершения матча.</p>
 
     <details class="rules">
-      <summary>Правила начисления очков</summary>
+      <summary>Как начисляются очки</summary>
       <div class="rules-grid">
         <span>Точный счёт + способ завершения</span><b>10</b>
         <span>Победитель + способ завершения</span><b>5</b>
@@ -83,25 +82,25 @@
   <div class="prediction-date-row">
 
     <button id="prediction-prev"
-            aria-label="Предыдущий день">❮</button>
+            aria-label="Предыдущий день">‹</button>
 
-    <div class="prediction-date-center">
+    <div class="prediction-date-center" aria-live="polite">
       <strong id="prediction-date-label"></strong>
       <span id="prediction-day-label"
             class="muted"></span>
     </div>
 
     <button id="prediction-next"
-            aria-label="Следующий день">❯</button>
+            aria-label="Следующий день">›</button>
 
   </div>
 
   <button id="prediction-today">
-    К сегодняшнему дню
+    Сегодня
   </button>
 
-  <div id="prediction-count" class="muted" aria-live="polite"></div>
-  <progress id="day-progress" hidden aria-label="Сохранённые прогнозы за день"></progress>
+  <div class="day-summary"><div id="prediction-count" class="muted" aria-live="polite"></div>
+  <progress id="day-progress" hidden aria-label="Сохранённые прогнозы за день"></progress></div>
 
 </div>
 
@@ -136,8 +135,8 @@
   <section id="standings" class="page" hidden>
     <h2>Турнирная таблица КХЛ</h2>
     <div class="segmented" id="conference-selector">
-      <button data-conference="west" class="active">Запад</button>
-      <button data-conference="east">Восток</button>
+      <button aria-pressed="true" data-conference="west" class="active">Запад</button>
+      <button aria-pressed="false" data-conference="east">Восток</button>
     </div>
     <div id="standings-table" class="table-wrapper"></div>
     <p class="muted">
@@ -195,14 +194,14 @@
 </dialog>
 
 <footer>
-  Битва прогнозов КХЛ · v1.1
+  Битва прогнозов КХЛ · v1.2
   <br>
   Неофициальный некоммерческий проект
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=days2"></script>
+<script src="app.js?v=ice3"></script>
 
 </body>
 </html>
