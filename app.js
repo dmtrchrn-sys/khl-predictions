@@ -268,7 +268,58 @@ function teamLogo(team, small = false) {
 }
 
 
-function teamCard(teamId, showStats = true) {
+function showClubDetails(id, opponentId) {
+  const team = state.teams.get(id), stats = state.stats.get(id);
+  if (!team) return;
+  const games = state.matches.filter(m => m.status === "finished" &&
+    m.home_score != null && m.away_score != null &&
+    (Number(m.home_team_id) === id || Number(m.away_team_id) === id))
+    .sort((a,b) => Date.parse(b.start_at) - Date.parse(a.start_at));
+  const home = games.filter(m => Number(m.home_team_id) === id);
+  const away = games.filter(m => Number(m.away_team_id) === id);
+  const wins = list => list.filter(m => Number(m.home_team_id) === id ?
+    Number(m.home_score)>Number(m.away_score) : Number(m.away_score)>Number(m.home_score)).length;
+  const rate = list => list.length ? Math.round(100*wins(list)/list.length)+"% · "+list.length+" матч." : "—";
+  const avg = against => games.length ? (games.reduce((sum,m) => {
+    const isHome = Number(m.home_team_id) === id;
+    return sum + Number((isHome !== against) ? m.home_score : m.away_score);
+  },0)/games.length).toLocaleString("ru-RU",{maximumFractionDigits:2}) : "—";
+  const form = Array.isArray(stats?.last5) ? [...stats.last5] : [];
+  const seriesGames = games;
+  let streak = 0, kind = null;
+  for (const m of seriesGames) {
+    const win = Number(m.home_team_id) === id ? Number(m.home_score)>Number(m.away_score) : Number(m.away_score)>Number(m.home_score);
+    if (kind === null) kind=win;
+    if (kind !== win) break;
+    streak++;
+  }
+  const other = state.teams.get(Number(opponentId));
+  const meetings = other ? games.filter(m => [Number(m.home_team_id),Number(m.away_team_id)].includes(Number(opponentId))).slice(0,5) : [];
+  const formHtml = form.length ? formDots(id) : '<span class="muted">Нет данных</span>';
+  const dates = games.length ? dateLabel(games[games.length-1].start_at)+" — "+dateLabel(games[0].start_at) : "нет завершённых матчей";
+  const conference = team.conference === "east" ? "Восток" : team.conference === "west" ? "Запад" : "";
+  const dialog = $("club-dialog");
+  dialog.style.setProperty("--club-color",clubColor(id));
+  $("club-dialog-content").innerHTML = `
+    <div class="club-dialog-title">${teamLogo(team,true)}<div><h2 id="club-dialog-title">${esc(team.name)}</h2><span>${esc(conference)}</span></div></div>
+    <div class="club-stats">
+      <div><span>Место в конференции</span><b>${stats?.rank != null ? esc(stats.rank) : "—"}</b></div>
+      <div><span>Последние 5 матчей</span>${formHtml}</div>
+      <div><span>Победы дома</span><b>${rate(home)}</b></div>
+      <div><span>Победы в гостях</span><b>${rate(away)}</b></div>
+      <div><span>Забивает за матч</span><b>${avg(false)}</b></div>
+      <div><span>Пропускает за матч</span><b>${avg(true)}</b></div>
+      <div><span>Серия в доступных матчах</span><b>${streak ? streak + (kind ? " побед" : " поражений") : "—"}</b></div>
+    </div>
+    <p class="club-note">Домашние и гостевые победы, средние голы и серия рассчитаны по доступным матчам · ${games.length}. Период · ${esc(dates)}. Серия может продолжаться за пределами этого периода.</p>
+    ${other ? `<h3>Очные встречи · ${esc(other.name)}</h3>
+      ${meetings.length ? meetings.map(m => `<div class="club-meeting"><span>${esc(dateLabel(m.start_at))} · ${esc(state.teams.get(Number(m.home_team_id))?.name || "Команда")} — ${esc(state.teams.get(Number(m.away_team_id))?.name || "Команда")}</span><b>${esc(m.home_score)}:${esc(m.away_score)}</b></div>`).join("") : '<p class="club-note">В доступной истории встреч нет.</p>'}
+      <p class="club-note">Показано до пяти встреч из доступной истории.</p>` : ""}
+    <button type="button" data-close-club class="club-close">Закрыть</button>`;
+  dialog.showModal();
+}
+
+function teamCard(teamId, showStats = true, opponentId = null) {
 
   const team = state.teams.get(Number(teamId));
   const stats = state.stats.get(Number(teamId));
@@ -280,7 +331,7 @@ function teamCard(teamId, showStats = true) {
 
   return `
     <div class="team">
-      ${teamLogo(team)}
+      <button type="button" class="club-open" data-club="${Number(teamId)}" ${opponentId ? `data-opponent="${Number(opponentId)}"` : ""} aria-label="Статистика команды ${esc(team?.name || "Команда")}">${teamLogo(team)}</button>
       <div class="team-name">
         ${esc(team?.name || "Команда")}
       </div>
@@ -384,14 +435,14 @@ function predictionCard(match) {
 
       <div class="match-teams">
         <div>
-          ${teamCard(match.home_team_id)}
+          ${teamCard(match.home_team_id, true, match.away_team_id)}
           ${scoreControl("home", draft.home, id, match.home_team_id)}
         </div>
 
         <div class="muted">VS</div>
 
         <div>
-          ${teamCard(match.away_team_id)}
+          ${teamCard(match.away_team_id, true, match.home_team_id)}
           ${scoreControl("away", draft.away, id, match.away_team_id)}
         </div>
       </div>
@@ -621,14 +672,14 @@ function scheduleCard(match) {
       </div>
 
       <div class="match-teams">
-        ${teamCard(match.home_team_id, false)}
+        ${teamCard(match.home_team_id, false, match.away_team_id)}
         <div>
           <div class="score">${esc(score)}</div>
           <div class="muted">
             ${finished ? esc(METHODS[match.finish_type]) : ""}
           </div>
         </div>
-        ${teamCard(match.away_team_id, false)}
+        ${teamCard(match.away_team_id, false, match.home_team_id)}
       </div>
 
       ${schedulePrediction(match)}
@@ -733,7 +784,7 @@ function renderStandings() {
               </td>
               <td>
                 <div class="team-cell">
-                  ${teamLogo(team, true)}
+                  <button type="button" class="club-open" data-club="${Number(s.team_id)}" aria-label="Статистика команды ${esc(team?.name || "Команда")}">${teamLogo(team, true)}</button>
                   ${esc(team?.name)}
                 </div>
               </td>
@@ -1163,6 +1214,8 @@ document.addEventListener("click", async event => {
   if (!button) return;
 
   const data = button.dataset;
+  if (data.club !== undefined) { showClubDetails(Number(data.club), Number(data.opponent) || null); return; }
+  if (data.closeClub !== undefined) { $("club-dialog").close(); return; }
   if (data.id && lockControls(Number(data.id))) return;
 
   if (data.backBoard !== undefined) {

@@ -930,3 +930,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .points-awarded { animation: points-award 1.2s ease-out both; }
 @keyframes points-award { 0% { transform:scale(.75); opacity:.4; } 45% { transform:scale(1.2); color:#fff4ac; } 100% { transform:scale(1); opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .points-awarded { animation:none; } }
+
+.club-open { background:transparent; border:0; padding:0; margin:0; display:inline-flex; cursor:pointer; color:inherit; }
+.club-open:focus-visible { outline:2px solid #fff; outline-offset:4px; border-radius:8px; }
+#club-dialog { width:min(92vw,480px); max-height:85vh; overflow:auto; color:#eef6ff; background:#101b29; border:1px solid var(--club-color); border-top:5px solid var(--club-color); border-radius:18px; padding:20px; box-shadow:0 18px 60px #000a; }
+#club-dialog::backdrop { background:#020813cc; }
+.club-dialog-title { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.club-dialog-title h2 { margin:0; } .club-dialog-title span { color:#b5c4d4; font-size:13px; }
+.club-stats>div,.club-meeting { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ffffff1c; }
+.club-stats>div>span,.club-meeting span { color:#c4d1df; }
+.club-stats .form-dots { margin:0; }
+.club-note { font-size:12px; line-height:1.45; color:#a9bacb; }
+.club-close { width:100%; margin-top:12px; border:1px solid var(--club-color); background:#233345; color:#fff; border-radius:10px; padding:12px; cursor:pointer; }
+@media (max-width:380px) { #club-dialog { padding:15px; font-size:14px; } }
