@@ -852,6 +852,7 @@ function pointsExplanation(g) {
   const difference = ph-pa === ah-aa;
   let reason, expected;
   if (ph === ah && pa === aa && type) { reason = "Точный счёт и способ завершения"; expected = 10; }
+  else if (winner && type && difference) { reason = "Победитель, способ завершения и разница шайб"; expected = 7; }
   else if (winner && type) { reason = "Победитель и способ завершения"; expected = 5; }
   else if (difference) { reason = "Победитель и разница шайб"; expected = 5; }
   else if (winner) { reason = "Победитель"; expected = 3; }
