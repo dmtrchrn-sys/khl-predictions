@@ -1007,3 +1007,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .rival-methods span.active { border-color:var(--accent); color:#83fff0; background:#103d44; }
 .rival-points { text-align:center; margin-top:12px; color:#80eee4; font-weight:700; }
 .rival-empty { text-align:center; margin-top:12px; }
+
+#profile .logo-slot[style*="--club-color"], #leaderboard .logo-slot[style*="--club-color"] { box-shadow:none; }
+.team-best .profile-team-list li { background:rgba(57,189,126,.13); border:1px solid rgba(80,215,146,.35); }
+.team-best .profile-team-list li::before,.team-best .profile-team-list li strong { color:#8ce9b2; }
+.team-worst .profile-team-list li { background:rgba(221,81,90,.12); border:1px solid rgba(239,101,109,.35); }
+.team-worst .profile-team-list li::before,.team-worst .profile-team-list li strong { color:#ffadb0; }
+.ranking-cards { display:grid; gap:12px; width:100%; }
+.ranking-card { width:100%; text-align:left; padding:14px; color:#eaf3fc; background:#152638; border:1px solid #314b5c; border-radius:14px; cursor:pointer; }
+.ranking-card.ranking-own { border-color:#67d9d1; background:#16343c; }
+.ranking-heading { display:flex; align-items:center; gap:10px; }
+.ranking-heading strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:16px; }
+.ranking-place { color:#b4c6d8; font-weight:700; min-width:18px; }
+.ranking-crown { color:#ffd46b; font-size:25px; line-height:1; }
+.ranking-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:13px; text-align:center; }
+.ranking-metrics span { display:flex; flex-direction:column; gap:4px; }
+.ranking-metrics b { font-size:18px; color:#f1fafb; }
+.ranking-metrics small { color:#aac0d0; font-size:12px; }
+.player-avatar { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; flex:none; border-radius:50%; color:#8de4dc; background:#254954; border:1px solid #65bfb9; }
+.player-avatar svg { width:32px; height:32px; }
+.player-avatar.avatar-female { color:#f0bedb; background:#543b55; border-color:#c786af; }
+.profile-identity { display:flex; align-items:center; gap:10px; margin:8px 0; }
+.profile-identity h3 { margin:0; }

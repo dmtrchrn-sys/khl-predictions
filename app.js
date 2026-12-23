@@ -524,13 +524,13 @@ async function renderRivalPredictions(date) {
     if (request !== state.rivalsVersion || state.predictionFilter !== "rivals" || state.user?.id !== user.id || state.predictionDate !== date) return;
     target.innerHTML = games.map(m => {
       const rows = results.flatMap(({player,rows}) => rows.filter(p => Number(p.match_id) === Number(m.id)).map(p => ({...p,username:player.username})));
-      if (!rows.length) return `<article class="card pick rivals-pick"><div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК</span><span>${esc(displayStatus(m))}</span></div><div class="match-teams"><div>${teamCard(m.home_team_id)}</div><div class="muted">VS</div><div>${teamCard(m.away_team_id)}</div></div><p class="muted rival-empty">У соперников нет прогнозов на этот матч.</p></article>`;
+      if (!rows.length) return `<article class="card pick rivals-pick"><div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК</span><span>${esc(displayStatus(m))}</span></div><div class="match-teams"><div>${teamCard(m.home_team_id, false)}</div><div class="muted">VS</div><div>${teamCard(m.away_team_id, false)}</div></div><p class="muted rival-empty">У соперников нет прогнозов на этот матч.</p></article>`;
       return rows.map(p => `<article class="card pick rivals-pick">
         <div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span><span class="pick-state">${esc(p.username)}</span></div>
         <div class="match-teams">
-          <div>${teamCard(m.home_team_id)}<div class="rival-score" aria-label="Прогноз хозяев">${esc(p.home_score)}</div></div>
+          <div>${teamCard(m.home_team_id, false)}<div class="rival-score" aria-label="Прогноз хозяев">${esc(p.home_score)}</div></div>
           <div class="muted">VS</div>
-          <div>${teamCard(m.away_team_id)}<div class="rival-score" aria-label="Прогноз гостей">${esc(p.away_score)}</div></div>
+          <div>${teamCard(m.away_team_id, false)}<div class="rival-score" aria-label="Прогноз гостей">${esc(p.away_score)}</div></div>
         </div>
         <div class="methods rival-methods" aria-label="Способ завершения">${Object.entries(METHODS).map(([key,label]) => `<span class="${p.finish_type === key ? "active" : ""}">${esc(label)}</span>`).join("")}</div>
         ${p.points == null ? "" : `<div class="rival-points">Очки · ${esc(p.points)}</div>`}
@@ -903,6 +903,12 @@ function personalPredictionStats(rows) {
   return {total,winners:percentage(winners),best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
 }
 
+function playerAvatar(username) {
+  const female = String(username).trim().toLocaleLowerCase("ru-RU") === "жена";
+  const hair = female ? '<path d="M9 16V12a7 7 0 0 1 14 0v4l-2 1V12a5 5 0 0 0-10 0v5z" fill="currentColor"/>' : '<path d="M10 11a6 6 0 0 1 12 0v1a8 8 0 0 0-12 0z" fill="currentColor"/>';
+  return `<span class="player-avatar ${female ? "avatar-female" : "avatar-male"}" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">${hair}<circle cx="16" cy="13" r="5" fill="currentColor"/><path d="M6 28c.5-5.2 4.2-8 10-8s9.5 2.8 10 8" fill="currentColor"/></svg></span>`;
+}
+
 function drawPlayer(v = playerView) {
   if (!v || !v.days) return;
   const { player: p, days, date } = v;
@@ -919,7 +925,7 @@ function drawPlayer(v = playerView) {
     ${v.own ? "" : '<button data-back-board>← К рейтингу</button>'}
     <article class="player-panel card">
       <div class="muted">КХЛ · Сезон ${esc(CONFIG.SEASON)}</div>
-      <h3>${esc(p.username)}</h3>
+      <div class="profile-identity">${playerAvatar(p.username)}<h3>${esc(p.username)}</h3></div>
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
     </article>
@@ -929,8 +935,8 @@ function drawPlayer(v = playerView) {
         <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
       </div>
       <p class="muted">Рассчитано по завершённым матчам · ${v.personal.total}</p>
-      <div class="profile-team-stat"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
-      <div class="profile-team-stat"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
+      <div class="profile-team-stat team-best"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
+      <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
     </article>` : ""}
     ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала второго периода.") : `
@@ -1046,34 +1052,12 @@ async function renderLeaderboard() {
     return;
   }
 
-  element.innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>№</th>
-          <th>Игрок</th>
-          <th>Прогнозы</th>
-          <th>Точные</th>
-          <th>Очки</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${players.map((p, index) => `
-          <tr>
-            <td>${index + 1}</td>
-            <td>
-              <button class="player-link" data-player="${index}">
-                ${esc(p.username)}${p.user_id === userId ? " (ты)" : ""} ›
-              </button>
-            </td>
-            <td>${Number(p.played_predictions)}</td>
-            <td>${Number(p.exact_predictions)}</td>
-            <td><strong>${Number(p.total_points)}</strong></td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-  `;
+  const leadingPoints = Math.max(...players.map(p => Number(p.total_points)));
+  element.innerHTML = `<div class="ranking-cards">${players.map((p,index) => `
+    <button type="button" class="ranking-card ${p.user_id === userId ? "ranking-own" : ""}" data-player="${index}" aria-label="Профиль игрока ${esc(p.username)}">
+      <span class="ranking-heading"><span class="ranking-place">${index+1}</span>${playerAvatar(p.username)}<strong>${esc(p.username)}${p.user_id === userId ? " (ты)" : ""}</strong>${Number(p.total_points) === leadingPoints ? '<span class="ranking-crown" aria-label="Лидер">♛</span>' : ""}<span aria-hidden="true">›</span></span>
+      <span class="ranking-metrics"><span><b>${Number(p.played_predictions)}</b><small>Прогнозы</small></span><span><b>${Number(p.exact_predictions)}</b><small>Точные</small></span><span><b>${Number(p.total_points)}</b><small>Очки</small></span></span>
+    </button>`).join("")}</div>`;
   element.querySelectorAll("[data-player]").forEach(button => {
     button.onclick = () => {
       const index = Number(button.dataset.player);
