@@ -563,3 +563,27 @@ footer {
     padding: 12px;
   }
 }
+
+/* Профили из рейтинга */
+.player-link { background: transparent; border: 0; color: #91c2ff; padding: 8px 4px; font-weight: 600; }
+.player-link:hover { text-decoration: underline; }
+.player-panel { margin-top: 14px; background: linear-gradient(115deg,#1b3456,var(--surface)); }
+.player-panel h3 { font-size: 24px; overflow-wrap: anywhere; margin-bottom: 12px; }
+.player-metrics, .player-line { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.player-metrics b, .player-line b, .player-line small { display:block; }
+.player-metrics b { font-size:21px; }
+.player-dates, .player-day { display:flex; align-items:center; gap:10px; margin:16px 0; justify-content:center; }
+.player-dates input { min-width:0; text-align:center; }
+.player-day { justify-content:space-between; flex-wrap:wrap; }
+.player-day strong { color:#91c2ff; }
+.player-game h3 { margin:4px 0 12px; }
+.player-line { grid-template-columns: 2fr 2fr 1fr; border-top:1px solid var(--border); padding-top:10px; color:var(--muted); font-size:13px; }
+.player-line b { font-size:18px; overflow-wrap:anywhere; }
+.player-line b:not(.win-text,.loss-text) { color:var(--text); }
+.player-line small { color:var(--muted); font-weight:400; font-size:13px; }
+@media(max-width:600px) {
+  .player-metrics { grid-template-columns:repeat(3,1fr); }
+  .player-game, .player-panel { padding:14px; }
+  .player-line b { font-size:15px; }
+  .player-day { font-size:14px; }
+}
