@@ -888,13 +888,10 @@ function personalPredictionStats(rows) {
   }
   const ranked = [...teams.values()].sort((a,b) => b.points/b.count-a.points/a.count || a.id-b.id);
   const percentage = n => total ? (100*n/total).toLocaleString("ru-RU",{maximumFractionDigits:1})+"%" : "—";
-  const teamText = (item, peers) => {
-    if (!item) return "—";
-    const tied = peers.filter(x => Math.abs(x.points/x.count-item.points/item.count)<1e-10);
-    const names = tied.map(x => esc(state.teams.get(x.id)?.name || "Команда")).join(", ");
-    return names + " · " + (item.points/item.count).toLocaleString("ru-RU",{maximumFractionDigits:2}) + " очк. в среднем · " + tied.map(x => x.count).join(", ") + " матчей";
-  };
-  return {total,winners:percentage(winners),exact:percentage(exact),best:teamText(ranked[0],ranked),worst:teamText(ranked[ranked.length-1],ranked)};
+  const formatTeam = item => `<li><strong>${esc(state.teams.get(item.id)?.name || "Команда")}</strong><span>${(item.points/item.count).toLocaleString("ru-RU",{maximumFractionDigits:2})} очк. · ${item.count} матч.</span></li>`;
+  const top = list => list.length ? `<ol class="profile-team-list">${list.map(formatTeam).join("")}</ol>` : '<p class="muted">Пока нет данных</p>';
+  const worst = [...ranked].sort((a,b) => a.points/a.count-b.points/b.count || a.id-b.id);
+  return {total,winners:percentage(winners),best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
 }
 
 function drawPlayer(v = playerView) {
@@ -921,11 +918,10 @@ function drawPlayer(v = playerView) {
       <h3>Точность прогнозов</h3>
       <div class="profile-analysis-rates">
         <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
-        <div><b>${v.personal.exact}</b><span>Точных счетов</span></div>
       </div>
       <p class="muted">Рассчитано по завершённым матчам · ${v.personal.total}</p>
-      <div class="profile-team-stat"><span>Самая удачная команда</span><strong>${v.personal.best}</strong></div>
-      <div class="profile-team-stat"><span>Самая неудачная команда</span><strong>${v.personal.worst}</strong></div>
+      <div class="profile-team-stat"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
+      <div class="profile-team-stat"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
     </article>` : ""}
     ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала второго периода.") : `
@@ -1125,11 +1121,7 @@ async function renderProfile() {
   drawPlayer(v);
 }
 
-function updateAccountButton() {
-  $("account-button").textContent = state.user
-    ? state.profile?.username || "Мой профиль"
-    : "Войти";
-}
+function updateAccountButton() {}
 
 function openAuth() {
 
@@ -1355,9 +1347,6 @@ document.addEventListener("click", async event => {
   }
 });
 
-$("account-button").addEventListener("click", () => {
-  state.user ? showTab("profile") : openAuth();
-});
 
 $("auth-form").addEventListener("submit", submitAuth);
 

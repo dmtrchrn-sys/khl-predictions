@@ -968,3 +968,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .points-explanation { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(110,210,204,.08); border:1px solid rgba(110,210,204,.20); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:13px; }
 .points-explanation span { color:#aebed0; }
 .points-explanation strong { color:#d5f3ef; }
+
+/* Шапка и переключатель конференций */
+.header { background:linear-gradient(110deg,#101c30 0%,#15344a 55%,#14283b 100%); border-bottom:1px solid rgba(113,230,222,.25); }
+.header-inner { width:100%; min-height:88px; display:flex; align-items:center; position:relative; overflow:hidden; }
+.header-inner::after { content:""; position:absolute; right:-50px; top:-80px; width:220px; height:220px; border:1px solid rgba(117,231,224,.15); border-radius:50%; box-shadow:0 0 0 24px rgba(117,231,224,.04),0 0 0 55px rgba(117,231,224,.025); pointer-events:none; }
+.header .brand { position:relative; z-index:1; }
+.header .brand h1 { letter-spacing:.08em; }
+.header-subtitle { color:#8fdad9; font-size:11px; font-weight:700; letter-spacing:.12em; }
+#conference-selector { display:flex; width:100%; max-width:none; gap:10px; box-sizing:border-box; }
+#conference-selector button { flex:1 1 0; min-width:0; min-height:48px; border:2px solid transparent; border-radius:10px; }
+#conference-selector button[data-conference="west"][aria-pressed="true"] { border-color:#f06969; }
+#conference-selector button[data-conference="east"][aria-pressed="true"] { border-color:#69aaf4; }
+.profile-team-list { margin:8px 0 0; padding-left:22px; }
+.profile-team-list li { padding:5px 0; }
+.profile-team-list li strong, .profile-team-list li span { display:block; }
+.profile-team-list li span { font-size:12px; color:#aebed0; margin-top:2px; }
+.profile-analysis-rates { grid-template-columns:1fr; }
+@media (max-width:480px) { .header-inner { min-height:74px; } .header .brand h1 { font-size:16px; } }
