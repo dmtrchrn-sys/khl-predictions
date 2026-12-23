@@ -4,17 +4,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport"
-        content="width=device-width, initial-scale=1">
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101722">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Прогнозы КХЛ">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=mobile1">
 </head>
 <body>
 
 <header class="header">
   <div class="header-inner">
     <div class="brand">
-      <span class="brand-icon">🏒</span>
+      <img class="brand-icon" src="icon-180.png" alt="" width="42" height="42">
       <div>
         <h1>БИТВА ПРОГНОЗОВ</h1>
         <span class="muted">КХЛ · Сезон <span id="season"></span></span>
@@ -26,12 +33,27 @@
   </div>
 </header>
 
-<nav class="navigation">
-  <button data-tab="predictions" class="active">Прогнозы</button>
-  <button data-tab="schedule">Расписание</button>
-  <button data-tab="standings">Таблица КХЛ</button>
-  <button data-tab="leaderboard">Рейтинг игроков</button>
-  <button data-tab="profile">Мой профиль</button>
+<nav class="navigation" aria-label="Разделы игры">
+  <button data-tab="predictions" class="active" aria-current="page">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9 M12 8a4 4 0 1 0 4 4 M12 12L21 3 M17 3v4h4"/></svg>
+    <span class="wide-label">Прогнозы</span><span class="phone-label">Прогнозы</span>
+  </button>
+  <button data-tab="schedule">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg>
+    <span class="wide-label">Расписание</span><span class="phone-label">Матчи</span>
+  </button>
+  <button data-tab="standings">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10h4v10z M10 20V4h4v16z M16 20v-7h4v7z"/></svg>
+    <span class="wide-label">Таблица КХЛ</span><span class="phone-label">Таблица</span>
+  </button>
+  <button data-tab="leaderboard">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v6a5 5 0 0 1-10 0z M7 6H3q0 7 5 7m9-7h4q0 7-5 7M12 15v5m-4 0h8"/></svg>
+    <span class="wide-label">Рейтинг игроков</span><span class="phone-label">Рейтинг</span>
+  </button>
+  <button data-tab="profile">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0"/></svg>
+    <span class="wide-label">Мой профиль</span><span class="phone-label">Профиль</span>
+  </button>
 </nav>
 
 <main class="container">
@@ -75,10 +97,11 @@
   </div>
 
   <button id="prediction-today">
-    Вернуться к сегодняшнему дню
+    К сегодняшнему дню
   </button>
 
-  <div id="prediction-count" class="muted"></div>
+  <div id="prediction-count" class="muted" aria-live="polite"></div>
+  <progress id="day-progress" hidden aria-label="Сохранённые прогнозы за день"></progress>
 
 </div>
 
@@ -172,14 +195,14 @@
 </dialog>
 
 <footer>
-  Битва прогнозов КХЛ · v1.0
+  Битва прогнозов КХЛ · v1.1
   <br>
   Неофициальный некоммерческий проект
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=mobile1"></script>
 
 </body>
 </html>

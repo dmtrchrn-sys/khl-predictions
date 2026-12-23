@@ -332,7 +332,8 @@ function predictionCard(match) {
   return `
     <article class="card" id="match-${id}">
       <div class="match-header">
-        <span>${esc(dateLabel(match.start_at))}</span>
+        <span class="wide-label">${esc(dateLabel(match.start_at))}</span>
+        <span class="phone-label">${saved ? "✓ Сохранён" : "Матч КХЛ"}</span>
         <span>${timeLabel(match.start_at)} МСК</span>
       </div>
 
@@ -379,6 +380,29 @@ function predictionCard(match) {
   `;
 }
 
+function availableMatches(selectedDate) {
+  const limit = Date.now() +
+    CONFIG.PREDICTION_DAYS * 86400000;
+
+  return state.matches.filter(m =>
+    canPredict(m) &&
+    dateKey(m.start_at) === selectedDate &&
+    Date.parse(m.start_at) <= limit
+  );
+}
+
+function showPredictionCount(matches) {
+  const count = matches.length;
+  const saved = matches.filter(m => state.predictions.has(Number(m.id))).length;
+  const progress = $("day-progress");
+  progress.hidden = !state.user || !count;
+  progress.max = count || 1;
+  progress.value = saved;
+  $("prediction-count").textContent = progress.hidden
+    ? "Доступно матчей: " + count
+    : "Сохранено прогнозов: " + saved + " из " + count;
+}
+
 function renderPredictions() {
 
   const today = dateKey();
@@ -423,17 +447,8 @@ function renderPredictions() {
   $("prediction-today").hidden =
     selectedDate === today;
 
-  const limit = Date.now() +
-    CONFIG.PREDICTION_DAYS * 86400000;
-
-  const matches = state.matches.filter(m =>
-    canPredict(m) &&
-    dateKey(m.start_at) === selectedDate &&
-    Date.parse(m.start_at) <= limit
-  );
-
-  $("prediction-count").textContent =
-    "Доступно матчей: " + matches.length;
+  const matches = availableMatches(selectedDate);
+  showPredictionCount(matches);
 
   $("prediction-list").innerHTML = matches.length
     ? matches.map(predictionCard).join("")
@@ -542,8 +557,12 @@ async function savePrediction(id) {
     if (state.user?.id !== userId) return;
 
     state.predictions.set(id, result.data);
+    if (state.tab === "predictions") showPredictionCount(availableMatches(state.predictionDate));
 
-    if (button) button.textContent = "Обновить прогноз";
+    const current = document.querySelector(`[data-save="${id}"]`);
+    if (current) current.textContent = "Обновить прогноз";
+    const label = document.querySelector(`#match-${id} .phone-label`);
+    if (label) label.textContent = "✓ Сохранён";
 
     matchMessage(
       id,
@@ -555,7 +574,8 @@ async function savePrediction(id) {
     matchMessage(id, "Не удалось сохранить: " + error.message, true);
   } finally {
     state.saving.delete(id);
-    if (button) button.disabled = false;
+    const current = document.querySelector(`[data-save="${id}"]`);
+    if (current) current.disabled = false;
   }
 }
 
@@ -805,7 +825,7 @@ async function loadPlayer(v, version) {
     games.sort((a,b) => Date.parse(a.match.start_at) - Date.parse(b.match.start_at));
   }
   v.days = days;
-  v.date ||= [...days.keys()].sort().pop();
+  v.date = v.date || [...days.keys()].sort().pop();
   drawPlayer();
 }
 
@@ -1221,6 +1241,8 @@ function showTab(tab) {
 
   document.querySelectorAll("[data-tab]").forEach(button => {
     button.classList.toggle("active", button.dataset.tab === tab);
+    if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   });
 
   renderCurrentTab().catch(error =>
@@ -1252,6 +1274,7 @@ document.addEventListener("click", async event => {
 
   if (data.tab) {
     showTab(data.tab);
+    window.scrollTo(0, 0);
   }
 
   if (data.conference) {
@@ -1434,6 +1457,9 @@ async function init() {
   });
 
   setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
 }
 
 init().catch(error =>

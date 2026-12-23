@@ -587,3 +587,102 @@ footer {
   .player-line b { font-size:15px; }
   .player-day { font-size:14px; }
 }
+
+.brand-icon { border-radius:23%; }
+.phone-label, .navigation svg { display:none; }
+#day-progress { width:100%; height:5px; border:0; border-radius:5px; overflow:hidden; background:var(--border); accent-color:#55a1ff; }
+#day-progress::-webkit-progress-bar { background:var(--border); }
+#day-progress::-webkit-progress-value { background:#55a1ff; border-radius:5px; }
+body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+.header { padding-top:env(safe-area-inset-top); }
+@media(max-width:760px), (pointer:coarse) and (max-height:500px) {
+  html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)); -webkit-text-size-adjust:100%; }
+  body { font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif; padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+  button,summary,select,input { touch-action:manipulation; min-height:44px; min-width:0; }
+  input,select,dialog input { font-size:16px; max-width:100%; }
+  button:active:not(:disabled) { filter:brightness(1.35); }
+  .navigation { position:fixed; z-index:20; bottom:0; left:0; right:0; padding:5px env(safe-area-inset-right) calc(5px + env(safe-area-inset-bottom)) env(safe-area-inset-left); display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; border:0; border-top:1px solid #344257; background:#101925; }
+  .navigation button,.navigation button.active { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px 0; height:54px; font-weight:600; font-size:clamp(10px,2.8vw,12px); background:transparent; color:#a5b5cc; }
+  .navigation button.active { color:#68adff; }
+  .navigation svg { display:block; width:24px; height:24px; margin-bottom:3px; }
+  .phone-label { display:inline; }
+  .wide-label, #predictions>p.muted, #predictions>h2 { display:none; }
+  .brand { gap:9px; flex-shrink:0; }
+  .brand-icon { width:36px;height:36px; }
+  .header-inner { padding:10px 12px; gap:5px; }
+  h1 { font-size:clamp(12px,3.6vw,16px); letter-spacing:.3px; margin:0; }
+  .brand .muted { font-size:12px; }
+  #account-button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:6px 11px; background:#1b304c; border-color:#304968; color:#a6d0ff; font-size:14px; }
+  .container { margin:12px auto; padding:0 12px; }
+  #predictions { display:flex; flex-direction:column; }
+  .rules { order:2; margin:0; padding:0 12px; }
+  .rules summary { line-height:44px; }
+  .prediction-navigation { background:none; border:0; padding:0; margin-bottom:12px; }
+  .prediction-date-row { gap:4px; }
+  .prediction-date-center strong { font-size:16px; }
+  .prediction-date-center span { color:#80baff; margin:0; }
+  #prediction-count { margin-top:9px; text-align:left; }
+  #day-progress { display:block; margin-top:6px; }
+  #prediction-today { margin-top:6px; }
+  .card { padding:13px; margin-bottom:12px; }
+  .match-header { margin:0 0 10px; font-weight:600; font-size:13px; }
+  .match-header span:last-child { color:#a9d2ff; }
+  .match-teams { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:4px; }
+  #prediction-list .match-teams { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:stretch; }
+  #prediction-list .match-teams>div { display:flex; flex-direction:column; justify-content:space-between; }
+  #prediction-list .match-teams>.muted { display:none; }
+  .team-name { font-size:15px; line-height:1.2; }
+  .team-logo { width:54px; height:54px; margin-bottom:7px; }
+  .team-stat { margin-top:2px; }
+  .form-dots { margin-top:7px; }
+  .dot { width:9px; height:9px; }
+  .score-controls { justify-content:space-between; margin:14px auto 0; width:100%; max-width:180px; gap:0; }
+  .score-controls button { width:44px; height:44px; font-size:24px; color:#99caff; background:#223751; border-color:#2d486a; }
+  .score-value { min-width:0; font-size:clamp(23px,7vw,29px); font-variant-numeric:tabular-nums; }
+  .methods { display:grid; grid-template-columns:1.55fr 1fr 1fr; gap:4px; margin:13px 0 6px; }
+  .methods button { padding:4px 1px; font-size:13px; line-height:1.2; }
+  .save-button { font-weight:600; min-height:47px; }
+  .match-message { margin:0; line-height:1.7; }
+  .toolbar { margin:10px 0; gap:5px; }
+  #schedule .toolbar:first-of-type { display:grid; grid-template-columns:44px minmax(0,1fr) 44px auto; }
+  #schedule .toolbar button { padding:6px; }
+  #schedule-date { width:100%; padding:5px; }
+  .toolbar select { flex:1; padding:6px 2px; }
+  .player-dates { gap:6px; }
+  .player-dates button { width:44px; }
+  .player-dates input { max-width:62%; }
+  .table-wrapper table { white-space:normal; table-layout:fixed; }
+  th,td { padding:9px 1px; font-size:12px; overflow-wrap:anywhere; }
+  th:first-child,td:first-child { width:8%; }
+  #leaderboard-table th:nth-child(2) { width:34%; }
+  #leaderboard-table th:nth-child(3) { width:23%; }
+  #leaderboard-table th:last-child { width:16%; }
+  .player-link { text-align:left; width:100%; padding:6px 2px; font-size:14px; overflow-wrap:anywhere; }
+  #standings-table th:nth-child(2) { width:35%; }
+  #standings-table th:last-child { width:21%; }
+  #standings-table .form-dots { gap:3px; margin:0; }
+  #standings-table .dot { width:7px; height:7px; }
+  .team-cell { gap:4px; }
+  .small-logo { height:20px; width:20px; }
+  .stat-box { padding:10px 2px; }
+  .stat-box .muted { font-size:12px; }
+  footer { padding:12px; }
+}
+@media(max-width:360px) {
+  .container { padding:0 7px; }
+  .card { padding:10px 8px; }
+  .methods button, th { font-size:11px; }
+  .team-name { font-size:14px; }
+  #schedule-date { font-size:16px; padding:0; }
+}
+
+@media(max-width:760px), (pointer:coarse) and (max-height:500px) {
+  .prediction-date-center strong { text-transform:none; }
+  .prediction-date-center strong::first-letter { text-transform:uppercase; }
+  #prediction-list .match-teams { gap:20px; position:relative; }
+  #prediction-list .match-teams::after { content:""; position:absolute; bottom:5px; left:50%; height:34px; width:1px; background:var(--border); }
+  .methods button.active { background:#1d416c; color:#b4d8ff; border-color:#528edc; }
+  .brand-icon { margin-right:2px; }
+  .team-cell { text-align:left; }
+  .match-message { padding-top:4px; }
+}
