@@ -951,3 +951,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .match-detail-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #ffffff1c; }
 .match-detail-note { font-size:12px; line-height:1.4; color:#a9bacb; }
 #match-details-dialog .club-close { border-color:#398c91; }
+
+.prediction-filters { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
+.prediction-filters button { flex:1 1 auto; padding:9px 10px; border:1px solid #355365; border-radius:10px; color:#cad9e6; background:#162636; font-size:13px; cursor:pointer; }
+.prediction-filters button[aria-pressed="true"] { color:#062c31; background:#70e8de; border-color:#70e8de; font-weight:700; }
+.prediction-filters button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.rivals-card h3 { font-size:16px; margin:10px 0; }
+.rival-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 0; border-top:1px solid #ffffff1c; }
+.rival-row span:first-child { flex:1 1 100px; overflow-wrap:anywhere; }
+.rival-row strong { color:#80eee4; font-size:17px; }
+.rival-row span:nth-child(3) { color:#b8c8d9; font-size:13px; }

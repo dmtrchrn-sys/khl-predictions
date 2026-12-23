@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=details180">
+  <link rel="stylesheet" href="style.css?v=filters140">
 </head>
 <body>
 
@@ -104,6 +104,11 @@
 
 </div>
 
+<div class="prediction-filters" role="group" aria-label="Фильтр прогнозов">
+  <button type="button" data-prediction-filter="all" aria-pressed="true">Все</button>
+  <button type="button" data-prediction-filter="missing" aria-pressed="false">Без прогноза</button>
+  <button type="button" data-prediction-filter="rivals" aria-pressed="false">Прогнозы соперников</button>
+</div>
 <div id="prediction-list"></div>
   </section>
 
@@ -181,14 +186,14 @@
 <dialog id="club-dialog" aria-labelledby="club-dialog-title"><div id="club-dialog-content"></div></dialog>
 <dialog id="match-details-dialog" aria-labelledby="match-details-title"><div id="match-details-content"></div></dialog>
 <footer>
-  Битва прогнозов КХЛ · v1.3.4
+  Битва прогнозов КХЛ · v1.4
   <br>
   Неофициальный некоммерческий проект
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=details180"></script>
+<script src="app.js?v=filters140"></script>
 
 </body>
 </html>
