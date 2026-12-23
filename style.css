@@ -492,19 +492,7 @@ footer {
   flex-shrink: 0;
 }
 .logo-slot img { width: 100%; height: 100%; object-fit: contain; }
-.logo-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #34435a;
-  color: #e4edfa;
-  font-weight: 700;
-  font-size: 18px;
-}
-.small-logo .logo-fallback { font-size: 10px; }
+
 .prediction-navigation {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -914,3 +902,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   body { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
   html { scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom)); scroll-padding-top:0; }
 }
+
+.player-game .game-clubs { display:flex; align-items:center; justify-content:center; text-align:center; gap:8px; }
+.game-clubs .small-logo { width:32px; height:32px; }
