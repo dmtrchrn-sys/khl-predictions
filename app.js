@@ -251,8 +251,8 @@ function formDots(teamId) {
 
 function teamLogo(team, small = false) {
   const logo = safeLogo(team?.logo);
-  const initials = esc(String(team?.name || "?").trim().slice(0, 3).toUpperCase());
-  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><span class="logo-fallback" style="--club:${(Number(team?.id)||0)*47%360}">${initials}</span>${logo ? `<img src="${esc(logo)}" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()">` : ""}</span>`;
+  const initials = esc(String(team?.name || "?").trim().slice(0, 2).toUpperCase());
+  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><span class="logo-fallback">${initials}</span>${logo ? `<img src="${esc(logo)}" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()">` : ""}</span>`;
 }
 
 
