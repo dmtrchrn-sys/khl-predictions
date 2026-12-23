@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=battle140">
+  <link rel="stylesheet" href="style.css?v=schedule140">
 </head>
 <body>
 
@@ -110,26 +110,21 @@
 
   <section id="schedule" class="page" hidden>
     <h2>Расписание матчей</h2>
-    <div class="toolbar">
-      <button id="prev-day" aria-label="Предыдущий день">‹</button>
-      <input id="schedule-date" type="date">
-      <button id="next-day" aria-label="Следующий день">›</button>
-      <button id="today-button">Сегодня</button>
+    <div class="schedule-controls">
+      <div class="schedule-date-controls">
+        <button type="button" id="prev-day" class="schedule-arrow" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <label class="schedule-date-field"><span>Дата матча</span><input id="schedule-date" type="date" aria-label="Дата матча"></label>
+        <button type="button" id="next-day" class="schedule-arrow" aria-label="Следующий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" id="today-button" class="schedule-today">Сегодня</button>
+      </div>
+      <div class="schedule-filter-controls">
+        <label><span>Команда</span><select id="schedule-team"><option value="all">Все команды</option></select></label>
+        <label><span>Статус</span><select id="schedule-status">
+          <option value="all">Все матчи</option><option value="scheduled">Предстоящие</option><option value="live">В процессе</option><option value="finished">Завершённые</option><option value="postponed">Перенесённые</option><option value="cancelled">Отменённые</option>
+        </select></label>
+      </div>
     </div>
 
-    <div class="toolbar">
-      <select id="schedule-team">
-        <option value="all">Все команды</option>
-      </select>
-      <select id="schedule-status">
-        <option value="all">Все матчи</option>
-        <option value="scheduled">Предстоящие</option>
-        <option value="live">В процессе</option>
-        <option value="finished">Завершённые</option>
-        <option value="postponed">Перенесённые</option>
-        <option value="cancelled">Отменённые</option>
-      </select>
-    </div>
     <div id="schedule-list"></div>
   </section>
 

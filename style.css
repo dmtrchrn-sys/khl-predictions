@@ -1049,3 +1049,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .prediction-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; box-sizing:border-box; }
 .prediction-filters button { min-width:0; min-height:48px; margin:0; }
+
+/* Расписание */
+#schedule .schedule-controls { display:grid; gap:12px; margin:16px 0 20px; padding:16px; border:1px solid #2b4558; border-radius:16px; background:linear-gradient(135deg,#142638,#101d2c); }
+#schedule .schedule-date-controls { display:grid; grid-template-columns:48px minmax(0,1fr) 48px minmax(88px,auto); align-items:stretch; gap:8px; }
+#schedule .schedule-filter-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#schedule .schedule-arrow,#schedule .schedule-today { display:flex; align-items:center; justify-content:center; box-sizing:border-box; height:56px; min-width:0; width:100%; padding:0; margin:0; border:1px solid #426377; border-radius:11px; background:#1a3043; color:#e1f3f7; cursor:pointer; }
+#schedule .schedule-arrow svg { display:block; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#schedule .schedule-today { padding:0 14px; font:600 14px/1.2 inherit; font-family:inherit; font-size:14px; font-weight:600; white-space:nowrap; }
+#schedule .schedule-date-field,#schedule .schedule-filter-controls label { display:flex; flex-direction:column; justify-content:center; box-sizing:border-box; min-width:0; height:56px; padding:6px 12px; border:1px solid #355267; border-radius:11px; background:#101f2e; }
+#schedule .schedule-date-field>span,#schedule .schedule-filter-controls label>span { font-size:11px; line-height:1.2; color:#95adbf; margin-bottom:3px; }
+#schedule .schedule-date-field input,#schedule .schedule-filter-controls select { display:block; box-sizing:border-box; width:100%; min-width:0; height:24px; padding:0; margin:0; border:0; outline:0; background:transparent; color:#edf7fb; font-family:inherit; font-size:15px; line-height:24px; }
+#schedule .schedule-filter-controls select { cursor:pointer; }
+#schedule .schedule-filter-controls option { color:#edf7fb; background:#101f2e; }
+#schedule .schedule-controls :is(button,input,select):focus-visible { outline:2px solid #78e4dc; outline-offset:2px; }
+#schedule-list .card { padding:18px; border-radius:16px; }
+#schedule-list .match-header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
+#schedule-list .match-header span:last-child { text-align:right; }
+#schedule-list .match-teams { align-items:center; gap:8px; }
+#schedule-list .team-name { overflow-wrap:anywhere; line-height:1.2; }
+#schedule-list .save-button { display:flex; align-items:center; justify-content:center; min-height:46px; line-height:1.2; }
+@media (max-width:480px) {
+  #schedule .schedule-controls { padding:12px; gap:10px; }
+  #schedule .schedule-date-controls { grid-template-columns:42px minmax(0,1fr) 42px; gap:6px; }
+  #schedule .schedule-arrow,#schedule .schedule-date-field { height:52px; }
+  #schedule .schedule-today { grid-column:1/-1; height:38px; }
+  #schedule .schedule-filter-controls { gap:6px; }
+  #schedule .schedule-date-field,#schedule .schedule-filter-controls label { padding-left:9px; padding-right:9px; }
+  #schedule .schedule-date-field input,#schedule .schedule-filter-controls select { font-size:14px; }
+  #schedule-list .card { padding:14px; }
+}
