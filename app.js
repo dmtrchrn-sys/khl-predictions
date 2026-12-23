@@ -249,10 +249,15 @@ function formDots(teamId) {
   }</div>`;
 }
 
+const clubLogos = new Set([1, 2, 7, 24, 25, 26, 29, 34, 37, 38, 53, 54, 56, 66, 71, 190, 198, 207, 418, 451, 568, 719]);
+
 function teamLogo(team, small = false) {
-  const logo = safeLogo(team?.logo);
-  const initials = esc(String(team?.name || "?").trim().slice(0, 2).toUpperCase());
-  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><span class="logo-fallback">${initials}</span>${logo ? `<img src="${esc(logo)}" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()">` : ""}</span>`;
+  const id = Number(team?.id);
+  const remote = safeLogo(team?.logo);
+  const src = clubLogos.has(id) ? `clubs/${id}.png` : remote;
+  if (!src) return "";
+  const fallback = remote && src !== remote ? ` data-backup="${esc(remote)}"` : "";
+  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><img src="${esc(src)}" alt=""${fallback} onerror="if(this.dataset.backup){this.src=this.dataset.backup;delete this.dataset.backup}else{this.parentElement.remove()}"></span>`;
 }
 
 
@@ -772,7 +777,7 @@ function gameCard(g) {
   const m = g.match;
   return `<article class="player-game card">
     <div class="muted">${timeLabel(m.start_at)} МСК · ${esc(displayStatus(m))}</div>
-    <h3>${team(m.home_team_id)} — ${team(m.away_team_id)}</h3>
+    <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
     <div class="player-line">
       <div>Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div>Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
