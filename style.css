@@ -1001,3 +1001,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .profile-team-list li strong { display:inline; font-size:12px; }
 .profile-team-list li span { display:block; font-size:10px; margin-top:4px; white-space:normal; }
 @media (max-width:380px) { .header .brand h1 { font-size:clamp(13px,4.3vw,16px); letter-spacing:.04em; } .header .brand-icon { width:36px; height:36px; } }
+
+.rival-score { display:flex; align-items:center; justify-content:center; min-height:44px; font-size:24px; font-weight:700; color:#e6fbfa; margin-top:8px; }
+.rival-methods span { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; padding:9px 5px; border:1px solid #355365; border-radius:8px; color:#aebed0; font-size:13px; }
+.rival-methods span.active { border-color:var(--accent); color:#83fff0; background:#103d44; }
+.rival-points { text-align:center; margin-top:12px; color:#80eee4; font-weight:700; }
+.rival-empty { text-align:center; margin-top:12px; }

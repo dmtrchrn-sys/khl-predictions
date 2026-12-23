@@ -524,8 +524,17 @@ async function renderRivalPredictions(date) {
     if (request !== state.rivalsVersion || state.predictionFilter !== "rivals" || state.user?.id !== user.id || state.predictionDate !== date) return;
     target.innerHTML = games.map(m => {
       const rows = results.flatMap(({player,rows}) => rows.filter(p => Number(p.match_id) === Number(m.id)).map(p => ({...p,username:player.username})));
-      const name = id => esc(state.teams.get(Number(id))?.name || "Команда");
-      return `<article class="card rivals-card"><div class="muted">${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</div><h3>${name(m.home_team_id)} — ${name(m.away_team_id)}</h3>${rows.length ? rows.map(p => `<div class="rival-row"><span>${esc(p.username)}</span><strong>${esc(p.home_score)}:${esc(p.away_score)}</strong><span>${esc(METHODS[p.finish_type] || "")}</span>${p.points == null ? "" : `<b>${esc(p.points)} очк.</b>`}</div>`).join("") : '<p class="muted">У соперников нет прогнозов на этот матч.</p>'}</article>`;
+      if (!rows.length) return `<article class="card pick rivals-pick"><div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК</span><span>${esc(displayStatus(m))}</span></div><div class="match-teams"><div>${teamCard(m.home_team_id)}</div><div class="muted">VS</div><div>${teamCard(m.away_team_id)}</div></div><p class="muted rival-empty">У соперников нет прогнозов на этот матч.</p></article>`;
+      return rows.map(p => `<article class="card pick rivals-pick">
+        <div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span><span class="pick-state">${esc(p.username)}</span></div>
+        <div class="match-teams">
+          <div>${teamCard(m.home_team_id)}<div class="rival-score" aria-label="Прогноз хозяев">${esc(p.home_score)}</div></div>
+          <div class="muted">VS</div>
+          <div>${teamCard(m.away_team_id)}<div class="rival-score" aria-label="Прогноз гостей">${esc(p.away_score)}</div></div>
+        </div>
+        <div class="methods rival-methods" aria-label="Способ завершения">${Object.entries(METHODS).map(([key,label]) => `<span class="${p.finish_type === key ? "active" : ""}">${esc(label)}</span>`).join("")}</div>
+        ${p.points == null ? "" : `<div class="rival-points">Очки · ${esc(p.points)}</div>`}
+      </article>`).join("");
     }).join("");
   } catch {
     if (request === state.rivalsVersion && state.predictionFilter === "rivals") target.innerHTML = empty("Не удалось загрузить прогнозы соперников. Попробуй обновить страницу.");
@@ -903,7 +912,7 @@ function drawPlayer(v = playerView) {
   const rate = played ? (100 * Number(p.successful_predictions) / played)
     .toLocaleString("ru-RU", {maximumFractionDigits: 1}) + "%" : "—";
   const stats = [
-    ["Место", v.rank], ["Очки", Number(p.total_points)], ["Рассчитано", played],
+    ["Место", v.rank], ["Очки", Number(p.total_points)], ["Прогнозов", played],
     ["Точные", Number(p.exact_predictions)], ["С очками", rate]
   ];
   $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
