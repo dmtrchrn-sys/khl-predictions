@@ -293,8 +293,6 @@ function showClubDetails(id, opponentId) {
     if (kind !== win) break;
     streak++;
   }
-  const other = state.teams.get(Number(opponentId));
-  const meetings = other ? games.filter(m => [Number(m.home_team_id),Number(m.away_team_id)].includes(Number(opponentId))).slice(0,5) : [];
   const formHtml = form.length ? formDots(id) : '<span class="muted">Нет данных</span>';
   const dates = games.length ? dateLabel(games[games.length-1].start_at)+" — "+dateLabel(games[0].start_at) : "нет завершённых матчей";
   const conference = team.conference === "east" ? "Восток" : team.conference === "west" ? "Запад" : "";
@@ -312,9 +310,6 @@ function showClubDetails(id, opponentId) {
       <div><span>Серия в доступных матчах</span><b>${streak ? streak + (kind ? " побед" : " поражений") : "—"}</b></div>
     </div>
     <p class="club-note">Домашние и гостевые победы, средние голы и серия рассчитаны по доступным матчам · ${games.length}. Период · ${esc(dates)}. Серия может продолжаться за пределами этого периода.</p>
-    ${other ? `<h3>Очные встречи · ${esc(other.name)}</h3>
-      ${meetings.length ? meetings.map(m => `<div class="club-meeting"><span>${esc(dateLabel(m.start_at))} · ${esc(state.teams.get(Number(m.home_team_id))?.name || "Команда")} — ${esc(state.teams.get(Number(m.away_team_id))?.name || "Команда")}</span><b>${esc(m.home_score)}:${esc(m.away_score)}</b></div>`).join("") : '<p class="club-note">В доступной истории встреч нет.</p>'}
-      <p class="club-note">Показано до пяти встреч из доступной истории.</p>` : ""}
     <button type="button" data-close-club class="club-close">Закрыть</button>`;
   dialog.showModal();
 }
