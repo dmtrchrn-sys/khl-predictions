@@ -224,18 +224,19 @@ select:focus-visible {
 
 .dot {
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--muted);
 }
 
 .dot.win {
-  background: var(--green);
+  background: #50ead5;
 }
 
 .dot.loss {
-  background: var(--red);
+  background: transparent;
+  border: 2px solid #ff8991;
 }
 
 .score {
@@ -743,12 +744,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .team-name { font-size:18px; letter-spacing:-.3px; }
 .team-stat { font-size:13px; color:#bbcee6; margin-top:1px; }
 .form-dots { gap:0; margin-top:8px; }
-.dot { margin:0 2px; }
-.pick .dot { width:18px; height:18px; font-size:11px; font-weight:700; line-height:18px; border-radius:5px; }
-.pick .win { color:#73f8bf; background:#134138; }
-.pick .loss { color:#ffadb8; background:#482635; }
-.pick .win::before { content:"В"; }
-.pick .loss::before { content:"П"; }
+.dot { margin:0 3px; }
 .pick .score-controls { background:#091422; border-radius:16px; padding:4px; gap:0; width:100%; max-width:202px; margin:16px auto 0; justify-content:space-between; }
 .score-controls button { background:#263c55; border:1px solid #6682a1; color:white; min-width:46px; width:46px; height:46px; font:500 26px/1 Arial; }
 .score-controls button[data-score="1"] { background:#174951; border-color:#3a9596; color:#83fff2; }
@@ -834,6 +830,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #schedule .toolbar button { padding:3px; }
   #schedule-list .team-name { font-size:14px; }
   #standings-table .dot { margin:0 1px; }
+  #standings-table .dot.loss { border-width:1.5px; }
   #standings-table .team-cell { overflow-wrap:anywhere; }
   #standings-table th:last-child { font-size:11px; }
   #profile-content .card,#leaderboard-table .card { padding:14px; }
