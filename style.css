@@ -910,3 +910,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .schedule-prediction--exact { color:#80f4cd; background:#123d38; }
 .schedule-prediction--winner { color:#ffda91; background:#473a20; }
 .schedule-prediction--miss { color:#ffaaaa; background:#482b32; }
+
+.player-line .player-prediction, .player-line .player-result { border-radius:10px; padding:8px; }
+.player-line .player-prediction { background:rgba(84, 225, 216, .10); border:1px solid rgba(84, 225, 216, .32); }
+.player-line .player-result { background:rgba(151, 173, 211, .11); border:1px solid rgba(151, 173, 211, .32); }
+.player-line .player-prediction b { color:#80eee4; }
+.player-line .player-result b { color:#e0e9ff; }

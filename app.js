@@ -767,8 +767,8 @@ function gameCard(g) {
     <div class="muted">${timeLabel(m.start_at)} МСК · ${esc(displayStatus(m))}</div>
     <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
     <div class="player-line">
-      <div>Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
-      <div>Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
+      <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
+      <div class="player-result">Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
       <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
     </div>
   </article>`;
