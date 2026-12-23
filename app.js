@@ -17,7 +17,9 @@ const state = {
   predictionDate: null,
   tab: "predictions",
   busy: false,
-  saving: new Set()
+  saving: new Set(),
+  newPoints: new Set(),
+  pointsLoadedFor: null
 };
 
 const METHODS = {
@@ -199,6 +201,13 @@ async function loadUserData() {
   for (const p of predictions) {
     if (p.edited) state.drafts.delete(Number(p.match_id));
   }
+  if (state.pointsLoadedFor === userId) {
+    for (const p of predictions) {
+      const old = state.predictions.get(Number(p.match_id));
+      if (old && old.points == null && Number(p.points) > 0) state.newPoints.add(Number(p.match_id));
+    }
+  }
+  state.pointsLoadedFor = userId;
   state.predictions = new Map(
     predictions.map(p => [Number(p.match_id), p])
   );
@@ -247,13 +256,15 @@ function formDots(teamId) {
 
 const clubLogos = new Set([1, 2, 7, 24, 25, 26, 29, 34, 37, 38, 53, 54, 56, 66, 71, 190, 198, 207, 418, 451, 568, 719]);
 
+const clubColors = {34:"#d32635",190:"#d32f3c",418:"#234a85",53:"#238354",54:"#e77928",198:"#35b9dd",719:"#438ed1",207:"#5396c8",568:"#d93230",66:"#2e66ae",1:"#e5383e",37:"#1a66ae",71:"#4c8ed1",38:"#218c58",56:"#e6b72e",29:"#368dd2",24:"#df4545",7:"#e63743",26:"#4b8dd3",25:"#e0e3e5",451:"#d56a3b",2:"#dd3c49"};
+function clubColor(id) { return clubColors[Number(id)] || "#82c6dc"; }
 function teamLogo(team, small = false) {
   const id = Number(team?.id);
   const remote = safeLogo(team?.logo);
   const src = clubLogos.has(id) ? `clubs/${id}.png` : remote;
   if (!src) return "";
   const fallback = remote && src !== remote ? ` data-backup="${esc(remote)}"` : "";
-  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}"><img src="${esc(src)}" alt=""${fallback} onerror="if(this.dataset.backup){this.src=this.dataset.backup;delete this.dataset.backup}else{this.parentElement.remove()}"></span>`;
+  return `<span class="logo-slot ${small ? "small-logo" : "team-logo"}" style="--club-color:${clubColor(id)}"><img src="${esc(src)}" alt=""${fallback} onerror="if(this.dataset.backup){this.src=this.dataset.backup;delete this.dataset.backup}else{this.parentElement.remove()}"></span>`;
 }
 
 
@@ -769,7 +780,7 @@ function gameCard(g) {
     <div class="player-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="player-result">Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
-      <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
+      <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" + (state.newPoints.has(Number(g.match_id)) ? " points-awarded" : "") : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
     </div>
   </article>`;
 }
@@ -846,6 +857,9 @@ function drawPlayer(v = playerView) {
     `}
     ${v.own ? '<button data-logout>Выйти из аккаунта</button>' : ""}
   `;
+  if (v.own) {
+    for (const game of games) state.newPoints.delete(Number(game.match_id));
+  }
 }
 
 async function loadPlayer(v, version) {
@@ -1080,6 +1094,8 @@ async function applySession(session) {
     $("prediction-list").innerHTML = "";
     state.drafts.clear();
     state.predictions.clear();
+    state.newPoints.clear();
+    state.pointsLoadedFor = null;
     state.profile = null;
   }
 
