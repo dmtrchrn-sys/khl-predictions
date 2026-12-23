@@ -905,3 +905,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .player-game .game-clubs { display:flex; align-items:center; justify-content:center; text-align:center; gap:8px; }
 .game-clubs .small-logo { width:32px; height:32px; }
+
+.schedule-prediction { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; margin-top:14px; padding:10px 12px; border-radius:10px; font-size:13px; border:1px solid currentColor; }
+.schedule-prediction--exact { color:#80f4cd; background:#123d38; }
+.schedule-prediction--winner { color:#ffda91; background:#473a20; }
+.schedule-prediction--miss { color:#ffaaaa; background:#482b32; }

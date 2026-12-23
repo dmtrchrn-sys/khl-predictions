@@ -580,6 +580,18 @@ function updateTeamFilter() {
   ) ? previous : "all";
 }
 
+function schedulePrediction(match) {
+  if (match.status !== "finished" || !state.user) return "";
+  const p = state.predictions.get(Number(match.id));
+  if (!p) return "";
+  const exact = Number(p.home_score) === Number(match.home_score) && Number(p.away_score) === Number(match.away_score);
+  const winner = Math.sign(Number(p.home_score) - Number(p.away_score)) === Math.sign(Number(match.home_score) - Number(match.away_score));
+  const result = exact ? "exact" : winner ? "winner" : "miss";
+  const label = exact ? "Точный счёт" : winner ? "Победитель угадан" : "Победитель не угадан";
+  const points = p.points == null ? "" : ` · ${esc(p.points)} очк.`;
+  return `<div class="schedule-prediction schedule-prediction--${result}"><span>Твой прогноз ${esc(p.home_score)}:${esc(p.away_score)} · ${esc(METHODS[p.finish_type] || "")}</span><strong>${label}${points}</strong></div>`;
+}
+
 function scheduleCard(match) {
 
   const finished = match.status === "finished";
@@ -604,6 +616,8 @@ function scheduleCard(match) {
         </div>
         ${teamCard(match.away_team_id, false)}
       </div>
+
+      ${schedulePrediction(match)}
 
       ${canPredict(match) && Date.parse(match.start_at) <= Date.now() + CONFIG.PREDICTION_DAYS * 86400000 ? `
         <button class="save-button"
