@@ -270,52 +270,6 @@ function teamLogo(team, small = false) {
 }
 
 
-function showClubDetails(id, opponentId) {
-  const team = state.teams.get(id), stats = state.stats.get(id);
-  if (!team) return;
-  const games = state.matches.filter(m => m.status === "finished" &&
-    m.home_score != null && m.away_score != null &&
-    (Number(m.home_team_id) === id || Number(m.away_team_id) === id))
-    .sort((a,b) => Date.parse(b.start_at) - Date.parse(a.start_at));
-  const home = games.filter(m => Number(m.home_team_id) === id);
-  const away = games.filter(m => Number(m.away_team_id) === id);
-  const wins = list => list.filter(m => Number(m.home_team_id) === id ?
-    Number(m.home_score)>Number(m.away_score) : Number(m.away_score)>Number(m.home_score)).length;
-  const rate = list => list.length ? Math.round(100*wins(list)/list.length)+"% · "+list.length+" матч." : "—";
-  const avg = against => games.length ? (games.reduce((sum,m) => {
-    const isHome = Number(m.home_team_id) === id;
-    return sum + Number((isHome !== against) ? m.home_score : m.away_score);
-  },0)/games.length).toLocaleString("ru-RU",{maximumFractionDigits:2}) : "—";
-  const form = Array.isArray(stats?.last5) ? [...stats.last5] : [];
-  const seriesGames = games;
-  let streak = 0, kind = null;
-  for (const m of seriesGames) {
-    const win = Number(m.home_team_id) === id ? Number(m.home_score)>Number(m.away_score) : Number(m.away_score)>Number(m.home_score);
-    if (kind === null) kind=win;
-    if (kind !== win) break;
-    streak++;
-  }
-  const formHtml = form.length ? formDots(id) : '<span class="muted">Нет данных</span>';
-  const dates = games.length ? dateLabel(games[games.length-1].start_at)+" — "+dateLabel(games[0].start_at) : "нет завершённых матчей";
-  const conference = team.conference === "east" ? "Восток" : team.conference === "west" ? "Запад" : "";
-  const dialog = $("club-dialog");
-  dialog.style.setProperty("--club-color",clubColor(id));
-  $("club-dialog-content").innerHTML = `
-    <div class="club-dialog-title">${teamLogo(team,true)}<div><h2 id="club-dialog-title">${esc(team.name)}</h2><span>${esc(conference)}</span></div></div>
-    <div class="club-stats">
-      <div><span>Место в конференции</span><b>${stats?.rank != null ? esc(stats.rank) : "—"}</b></div>
-      <div><span>Последние 5 матчей</span>${formHtml}</div>
-      <div><span>Победы дома</span><b>${rate(home)}</b></div>
-      <div><span>Победы в гостях</span><b>${rate(away)}</b></div>
-      <div><span>Забивает за матч</span><b>${avg(false)}</b></div>
-      <div><span>Пропускает за матч</span><b>${avg(true)}</b></div>
-      <div><span>Серия в доступных матчах</span><b>${streak ? streak + (kind ? " побед" : " поражений") : "—"}</b></div>
-    </div>
-    <p class="club-note">Домашние и гостевые победы, средние голы и серия рассчитаны по доступным матчам · ${games.length}. Период · ${esc(dates)}. Серия может продолжаться за пределами этого периода.</p>
-    <button type="button" data-close-club class="club-close">Закрыть</button>`;
-  dialog.showModal();
-}
-
 function teamCard(teamId, showStats = true, opponentId = null) {
 
   const team = state.teams.get(Number(teamId));
@@ -328,7 +282,7 @@ function teamCard(teamId, showStats = true, opponentId = null) {
 
   return `
     <div class="team">
-      <button type="button" class="club-open" data-club="${Number(teamId)}" ${opponentId ? `data-opponent="${Number(opponentId)}"` : ""} aria-label="Статистика команды ${esc(team?.name || "Команда")}">${teamLogo(team)}</button>
+      ${teamLogo(team)}
       <div class="team-name">
         ${esc(team?.name || "Команда")}
       </div>
@@ -705,7 +659,7 @@ async function showMatchDetails(id) {
   const name = teamId => esc(state.teams.get(Number(teamId))?.name || "Команда");
   const final = m.status === "finished", live = m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
   const score = final ? esc(m.home_score)+":"+esc(m.away_score) : live ? esc(m.live.home_score)+":"+esc(m.live.away_score) : "— : —";
-  content.innerHTML = `<h2 id="match-details-title">${name(m.home_team_id)} — ${name(m.away_team_id)}</h2><p class="match-detail-score">${score}</p><p class="muted">${esc(dateLabel(m.start_at))} · ${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</p><div id="period-details" aria-live="polite">${final || live ? "Загружаем счёт по периодам…" : "Матч ещё не начался."}</div><div class="match-detail-row"><span>Броски</span><span>Нет данных</span></div><div class="match-detail-row"><span>Штрафы</span><span>Нет данных</span></div><p class="match-detail-note">Броски и штрафы пока не передаются подключённым источником.</p><button type="button" data-close-match-details class="club-close">Закрыть</button>`;
+  content.innerHTML = `<h2 id="match-details-title">${name(m.home_team_id)} — ${name(m.away_team_id)}</h2><p class="match-detail-score">${score}</p><p class="muted">${esc(dateLabel(m.start_at))} · ${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</p><div id="period-details" aria-live="polite">${final || live ? "Загружаем счёт по периодам…" : "Матч ещё не начался."}</div><button type="button" data-close-match-details class="club-close">Закрыть</button>`;
   if (!dialog.open) dialog.showModal();
   if (!final && !live) return;
   try {
@@ -844,7 +798,7 @@ function renderStandings() {
               </td>
               <td>
                 <div class="team-cell">
-                  <button type="button" class="club-open" data-club="${Number(s.team_id)}" aria-label="Статистика команды ${esc(team?.name || "Команда")}">${teamLogo(team, true)}</button>
+                  ${teamLogo(team, true)}
                   ${esc(team?.name)}
                 </div>
               </td>
@@ -1278,8 +1232,6 @@ document.addEventListener("click", async event => {
   if (data.predictionFilter) { state.predictionFilter = data.predictionFilter; renderPredictions(); return; }
   if (data.matchDetails !== undefined) { await showMatchDetails(Number(data.matchDetails)); return; }
   if (data.closeMatchDetails !== undefined) { matchDetailsRequest++; $("match-details-dialog").close(); return; }
-  if (data.club !== undefined) { showClubDetails(Number(data.club), Number(data.opponent) || null); return; }
-  if (data.closeClub !== undefined) { $("club-dialog").close(); return; }
   if (data.id && lockControls(Number(data.id))) return;
 
   if (data.backBoard !== undefined) {
