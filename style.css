@@ -873,3 +873,52 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   .navigation { -webkit-user-select:none; user-select:none; }
   .header { padding-top:env(safe-area-inset-top,0px); }
 }
+
+/* Центральная вкладка и симметричные группы разделов */
+.navigation {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,166px)) minmax(0,190px) repeat(2,minmax(0,166px));
+  align-items:center;
+  overflow:visible;
+  background:linear-gradient(180deg,#132134,#0f1a2a);
+  border-color:#304159;
+}
+.navigation button { height:44px; border-radius:14px; padding:0 4px; font-size:15px; }
+.navigation button.active { color:#89fff4; background:#173e49; box-shadow:inset 0 0 0 1px #347077; }
+.navigation button[data-tab="predictions"] {
+  height:50px; font-size:17px; font-weight:750; border-radius:17px;
+  color:#81fff1; background:#12343f; box-shadow:inset 0 0 0 1px #33878e;
+}
+.navigation [data-tab="predictions"] svg { width:26px; height:26px; stroke-width:2; }
+.navigation button[data-tab="predictions"].active {
+  color:#042332; background:linear-gradient(115deg,#55efcf,#64ddff);
+  box-shadow:inset 0 1px 0 #a8ffec,0 4px 18px #23e4df26;
+}
+.navigation button[data-tab="predictions"].active:focus-visible { outline-color:#fff2b5; }
+@media(min-width:761px) {
+  .navigation { position:sticky; top:0; z-index:20; }
+  html { scroll-padding-top:80px; }
+}
+@media(min-width:761px) and (max-width:910px) {
+  .navigation button { font-size:13px; }
+  .navigation svg { margin-right:5px; }
+}
+@media(max-width:760px), (pointer:coarse) and (max-height:500px) {
+  .navigation {
+    grid-template-columns:1fr 1fr 1.36fr 1fr 1fr;
+    position:fixed; gap:2px; top:auto; align-items:center;
+    padding-top:6px; box-shadow:0 -8px 22px #03091855;
+  }
+  .navigation button,.navigation button.active {
+    height:56px; padding:0; font-size:clamp(10px,2.95vw,13px); min-width:0;
+  }
+  .navigation button[data-tab="predictions"] {
+    height:68px; margin:-14px 2px 0; border-radius:21px;
+    font-size:clamp(12px,3.35vw,15px); outline-offset:1px;
+    border:3px solid #101b2b;
+  }
+  .navigation [data-tab="predictions"] svg { width:30px; height:30px; margin:0 0 2px; }
+  .navigation button[data-tab="predictions"]:focus-visible { outline-offset:-2px; }
+  body { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom)); scroll-padding-top:0; }
+}
