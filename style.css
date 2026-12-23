@@ -964,3 +964,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* В турнирной таблице логотипы отображаются без цветовой подсветки. */
 .team-cell .logo-slot[style*="--club-color"] { box-shadow: none; }
+
+.points-explanation { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(110,210,204,.08); border:1px solid rgba(110,210,204,.20); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:13px; }
+.points-explanation span { color:#aebed0; }
+.points-explanation strong { color:#d5f3ef; }

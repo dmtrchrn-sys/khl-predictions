@@ -834,6 +834,25 @@ function dayTotal(games) {
   return scored.length ? scored.reduce((sum,g) => sum + Number(g.points),0) : "—";
 }
 
+function pointsExplanation(g) {
+  const m = g.match;
+  if (g.points == null || m?.status !== "finished" ||
+      [g.home_score,g.away_score,g.finish_type,m.home_score,m.away_score,m.finish_type].some(x => x == null)) return "";
+  const ph = Number(g.home_score), pa = Number(g.away_score), ah = Number(m.home_score), aa = Number(m.away_score);
+  const winner = Math.sign(ph-pa) === Math.sign(ah-aa);
+  const type = g.finish_type === m.finish_type;
+  const difference = ph-pa === ah-aa;
+  let reason, expected;
+  if (ph === ah && pa === aa && type) { reason = "Точный счёт и способ завершения"; expected = 10; }
+  else if (winner && type) { reason = "Победитель и способ завершения"; expected = 5; }
+  else if (difference) { reason = "Победитель и разница шайб"; expected = 5; }
+  else if (winner) { reason = "Победитель"; expected = 3; }
+  else if (type) { reason = "Способ завершения"; expected = 2; }
+  else { reason = "Совпадений для начисления очков нет"; expected = 0; }
+  if (Number(g.points) !== expected) return "";
+  return `<div class="points-explanation"><span>За что начислены очки</span><strong>${reason}</strong></div>`;
+}
+
 function gameCard(g) {
   const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
   const score = g => `${esc(g.home_score)}:${esc(g.away_score)}
@@ -847,6 +866,7 @@ function gameCard(g) {
       <div class="player-result">Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
       <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" + (state.newPoints.has(Number(g.match_id)) ? " points-awarded" : "") : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
     </div>
+    ${pointsExplanation(g)}
   </article>`;
 }
 
