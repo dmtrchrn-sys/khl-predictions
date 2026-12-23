@@ -1094,3 +1094,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   #schedule .schedule-today { height:38px; }
   #schedule .schedule-date-field input,#schedule .schedule-filter-controls select { font-size:14px; }
 }
+
+.battle-rules { margin:26px 0 12px; padding:18px 2px 4px; border-top:1px solid #304858; }
+.battle-rules h3 { margin:0 0 12px; font-size:15px; color:#e1edf5; }
+.battle-rules ul { list-style:none; padding:0; margin:0; }
+.battle-rules li { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:7px 0; color:#bbccda; font-size:14px; line-height:1.35; }
+.battle-rules li strong { flex:none; min-width:22px; text-align:right; color:#80e6d9; }
+.battle-rules p { margin:12px 0 0; color:#99adbe; font-size:12px; line-height:1.4; }

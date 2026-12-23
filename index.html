@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=schedule140b">
+  <link rel="stylesheet" href="style.css?v=battle-rules140">
 </head>
 <body>
 
@@ -131,21 +131,20 @@
 
   <section id="leaderboard" class="page" hidden>
     <h2>Битва</h2>
-    <details class="rules">
-      <summary>Как начисляются очки</summary>
-      <div class="rules-grid">
-        <span>Точный счёт + способ завершения</span><b>10</b>
-        <span>Победитель + способ завершения + разница шайб</span><b>7</b>
-        <span>Победитель + способ завершения</span><b>5</b>
-        <span>Победитель + разница шайб</span><b>5</b>
-        <span>Победитель</span><b>3</b>
-        <span>Способ завершения</span><b>2</b>
-      </div>
-      <p class="muted">
-        Очки не суммируются. Засчитывается лучший результат.
-      </p>
-    </details>
+
     <div id="leaderboard-table" class="table-wrapper"></div>
+    <section class="battle-rules" aria-labelledby="battle-rules-title">
+      <h3 id="battle-rules-title">Как начисляются очки</h3>
+      <ul>
+        <li><span>Точный счёт и способ завершения</span><strong>10</strong></li>
+        <li><span>Победитель, способ завершения и разница шайб</span><strong>7</strong></li>
+        <li><span>Победитель и способ завершения</span><strong>5</strong></li>
+        <li><span>Победитель и разница шайб</span><strong>5</strong></li>
+        <li><span>Победитель</span><strong>3</strong></li>
+        <li><span>Способ завершения</span><strong>2</strong></li>
+      </ul>
+      <p>Очки не суммируются. Засчитывается лучший результат.</p>
+    </section>
   </section>
 
   <section id="profile" class="page" hidden>
