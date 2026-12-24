@@ -509,11 +509,10 @@ function renderPredictions() {
 async function renderRivalPredictions(date) {
   const request = ++state.rivalsVersion, target = $("prediction-list"), user = state.user;
   if (!user) { target.innerHTML = empty("Войди, чтобы увидеть прогнозы соперников."); return; }
-  const games = state.matches.filter(m => dateKey(m.start_at) === date &&
-    (m.status === "finished" || m.prediction_phase === "closed") &&
-    Date.parse(m.start_at) <= Date.now()).sort((a,b) => Date.parse(a.start_at)-Date.parse(b.start_at));
-  if (!games.length) { target.innerHTML = empty("Прогнозы соперников появятся после закрытия приёма."); return; }
-  target.innerHTML = empty("Загружаем прогнозы соперников…");
+  const games = state.matches.filter(m => dateKey(m.start_at) === date)
+    .sort((a,b) => Date.parse(a.start_at)-Date.parse(b.start_at));
+  if (!games.length) { target.innerHTML = empty("На эту дату нет матчей."); return; }
+  if (!target.innerHTML.trim()) target.innerHTML = empty("Загружаем прогнозы соперников…");
   try {
     const players = await rankedPlayers(user.id);
     if (!players || request !== state.rivalsVersion || state.predictionFilter !== "rivals" || state.user?.id !== user.id) return;
@@ -525,7 +524,7 @@ async function renderRivalPredictions(date) {
     target.innerHTML = games.map(m => {
       const rows = results.flatMap(({player,rows}) => rows.filter(p => Number(p.match_id) === Number(m.id)).map(p => ({...p,username:player.username})));
       if (!rows.length) return `<article class="card pick rivals-pick"><div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК</span><span>${esc(displayStatus(m))}</span></div><div class="match-teams"><div>${teamCard(m.home_team_id, false)}</div><div class="muted">VS</div><div>${teamCard(m.away_team_id, false)}</div></div><p class="muted rival-empty">У соперников нет прогнозов на этот матч.</p></article>`;
-      return rows.map(p => `<article class="card pick rivals-pick">
+      return rows.map(p => m.status === "finished" ? gameCard({...p,match:m}) : `<article class="card pick rivals-pick">
         <div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span><span class="pick-state">${esc(p.username)}</span></div>
         <div class="match-teams">
           <div>${teamCard(m.home_team_id, false)}<div class="rival-score" aria-label="Прогноз хозяев">${esc(p.home_score)}</div></div>
@@ -842,41 +841,37 @@ function dayTotal(games) {
   return scored.length ? scored.reduce((sum,g) => sum + Number(g.points),0) : "—";
 }
 
-function pointsExplanation(g) {
+function pointsReason(g) {
   const m = g.match;
-  if (Number(g.points) === 7 && g.points != null && m?.status === "finished") return `<div class="points-explanation"><span>За что начислены очки</span><strong>Победитель, способ завершения и разница шайб</strong></div>`;
-  if (g.points == null || m?.status !== "finished" ||
-      [g.home_score,g.away_score,g.finish_type,m.home_score,m.away_score,m.finish_type].some(x => x == null)) return "";
-  const ph = Number(g.home_score), pa = Number(g.away_score), ah = Number(m.home_score), aa = Number(m.away_score);
-  const winner = Math.sign(ph-pa) === Math.sign(ah-aa);
-  const type = g.finish_type === m.finish_type;
-  const difference = ph-pa === ah-aa;
-  let reason, expected;
-  if (ph === ah && pa === aa && type) { reason = "Точный счёт и способ завершения"; expected = 10; }
-  else if (winner && type && difference) { reason = "Победитель, способ завершения и разница шайб"; expected = 7; }
-  else if (winner && type) { reason = "Победитель и способ завершения"; expected = 5; }
-  else if (difference) { reason = "Победитель и разница шайб"; expected = 5; }
-  else if (winner) { reason = "Победитель"; expected = 3; }
-  else if (type) { reason = "Способ завершения"; expected = 2; }
-  else { reason = "Совпадений для начисления очков нет"; expected = 0; }
-  if (Number(g.points) !== expected) return "";
-  return `<div class="points-explanation"><span>За что начислены очки</span><strong>${reason}</strong></div>`;
+  if (g.points == null || m?.status !== "finished") return "";
+  const points = Number(g.points);
+  if (points === 0) return "Не угадал";
+  if (points === 7) return "Победитель, способ завершения и разница шайб";
+  if ([g.home_score,g.away_score,g.finish_type,m.home_score,m.away_score,m.finish_type].some(x => x == null)) return "";
+  const ph=Number(g.home_score), pa=Number(g.away_score), ah=Number(m.home_score), aa=Number(m.away_score);
+  if (points === 10 && ph===ah && pa===aa && g.finish_type===m.finish_type) return "Точный счёт и способ завершения";
+  if (points === 5 && Math.sign(ph-pa)===Math.sign(ah-aa) && g.finish_type===m.finish_type) return "Победитель и способ завершения";
+  if (points === 5 && ph-pa===ah-aa) return "Победитель и разница шайб";
+  if (points === 3) return "Победитель";
+  if (points === 2) return "Способ завершения";
+  return "";
 }
-
 function gameCard(g) {
   const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
-  const score = g => `${esc(g.home_score)}:${esc(g.away_score)}
-    <small>${esc(METHODS[g.finish_type])}</small>`;
-  const m = g.match;
-  return `<article class="player-game card">
-    <div class="muted">${timeLabel(m.start_at)} МСК · ${esc(displayStatus(m))}</div>
+  const score = x => `${esc(x.home_score)}:${esc(x.away_score)}<small>${esc(METHODS[x.finish_type] || "")}</small>`;
+  const m = g.match, reason = pointsReason(g);
+  const player = g.username ? `<span class="game-player">${esc(g.username)}</span>` : "";
+  const points = g.points == null ? "—" : String(Number(g.points));
+  return `<article class="player-game card result-card">
+    <div class="result-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span>${player}</div>
     <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
-    <div class="player-line">
+    <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="player-result">Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
-      <div>Очки<b class="${g.points == null ? "" : Number(g.points) ? "win-text" + (state.newPoints.has(Number(g.match_id)) ? " points-awarded" : "") : "loss-text"}">${g.points == null ? "—" : Number(g.points)}</b></div>
     </div>
-    ${pointsExplanation(g)}
+    <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
+      <strong>Очки · ${esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+    </div>
   </article>`;
 }
 
@@ -940,7 +935,7 @@ function drawPlayer(v = playerView) {
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
     </article>` : ""}
-    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "Пока нет доступных прогнозов. Они появятся после начала второго периода.") : `
+    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "У игрока пока нет сохранённых прогнозов.") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
           ${dates.some(d => d < date) ? "" : "disabled"}>‹</button>
@@ -973,8 +968,6 @@ function populateDays(v, rows) {
   for (const row of rows) {
     const match = matches.get(Number(row.match_id));
     if (!match) continue;
-    if (!v.own && ((match.status !== "finished" && match.prediction_phase !== "closed") ||
-        !(Date.parse(match.start_at) <= Date.now()))) continue;
     const date = dateKey(match.start_at);
     if (!days.has(date)) days.set(date, []);
     days.get(date).push({...row, match});
@@ -1411,9 +1404,9 @@ async function init() {
 
   setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
   setInterval(() => {
-    if (!document.hidden && state.matches.some(m => m.status !== "finished" &&
+    if (!document.hidden && ((state.tab === "predictions" && state.predictionFilter === "rivals") || state.matches.some(m => m.status !== "finished" &&
         m.prediction_phase !== "closed" && Date.parse(m.start_at) <= Date.now() &&
-        Date.now()-Date.parse(m.start_at)<7200000)) refresh();
+        Date.now()-Date.parse(m.start_at)<7200000))) refresh();
   }, 15000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();

@@ -1101,3 +1101,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .battle-rules li { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:7px 0; color:#bbccda; font-size:14px; line-height:1.35; }
 .battle-rules li strong { flex:none; min-width:22px; text-align:right; color:#80e6d9; }
 .battle-rules p { margin:12px 0 0; color:#99adbe; font-size:12px; line-height:1.4; }
+
+.result-card .result-header { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#aebed0; font-size:13px; }
+.result-card .game-player { color:#8ce7df; font-weight:700; overflow-wrap:anywhere; text-align:right; }
+.result-card .result-line { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding-top:10px; }
+.result-card .result-line > div { min-width:0; text-align:center; }
+.result-card .result-points { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:100%; box-sizing:border-box; margin-top:9px; padding:8px 10px; border:1px solid #3b5361; border-radius:10px; background:#152734; text-align:center; line-height:1.25; }
+.result-card .result-points strong { font-size:15px; color:#e6f5f6; }
+.result-card .result-points span { font-size:12px; color:#b9cbd5; }
+.result-card .result-points--win { border-color:#34775f; background:#15352f; }
+.result-card .result-points--win strong { color:#8ae6b9; }
+.result-card .result-points--zero { border-color:#774951; background:#392a32; }
+.result-card .result-points--zero strong,.result-card .result-points--zero span { color:#ffc0c1; }
