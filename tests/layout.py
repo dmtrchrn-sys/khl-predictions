@@ -1,0 +1,75 @@
+"""Offline layout check. Optional screenshot destination via KHL_SHOTS."""
+import os
+import re
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+shots = os.getenv("KHL_SHOTS")
+if shots:
+    Path(shots).mkdir(parents=True, exist_ok=True)
+
+def read(name):
+    return (root / name).read_text(encoding="utf8")
+
+source, count = re.subn(r"^init\(\)\.catch\([\s\S]*?^\);", "", read("app.js"), flags=re.M)
+assert count == 1, "Check offline bootstrap"
+html = re.sub(r"<script\b[^>]*></script>|<link\b[^>]*>", "", read("index.html"))
+errors = []
+
+def local_only(route):
+    url = route.request.url
+    if re.fullmatch(r"https://offline\.invalid/(icon-180|clubs/[0-9]+)\.png", url):
+        route.fulfill(path=root / url.split("/", 3)[3])
+    else:
+        errors.append("Unexpected request to " + url.split("/")[2])
+        route.abort()
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    page = browser.new_page(reduced_motion="reduce", service_workers="block")
+    page.route("**/*", local_only)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_content(html.replace("<head>", '<head><base href="https://offline.invalid/">'))
+    page.add_style_tag(content=read("style.css"))
+    page.add_script_tag(content=read("config.js"))
+    page.add_script_tag(content=source)
+    page.evaluate("""() => {
+      state.user = {id:1};
+      state.profile = {username:'Игрок'};
+      state.teams = new Map([[1,'Команда Альфа'],[7,'Команда Бета']].map(([id,name]) =>
+        [id,{id,khl_id:id,name,conference:'west'}]));
+      state.stats = new Map([1,7].map((id,i) =>
+        [id,{team_id:id,rank:i+1,wins:1,losses:1,played:2,points:2,last5:[]}]));
+      const start_at = new Date(Date.now()+60000).toISOString();
+      const game = {start_at,home_team_id:1,away_team_id:7};
+      state.matches = [{...game,id:1,status:'finished',home_score:2,away_score:1,finish_type:'reg'},
+        {...game,id:2,status:'scheduled',prediction_phase:'open'}];
+      state.predictions.set(1,{match_id:1,home_score:3,away_score:2,finish_type:'reg',points:7});
+      state.historyRows = state.matches;
+      state.predictionDate = dateKey(start_at);
+      $('season').textContent = CONFIG.SEASON;
+      $('schedule-date').value = state.predictionDate;
+      rankedPlayers = async () => ['Игрок','Соперник'].map((username,i) =>
+        ({user_id:i+1,username,played_predictions:1,total_points:7-i,exact_predictions:0}));
+      state.db = {rpc:()=>({order:()=>({range:async()=>({data:[],error:null})})})};
+    }""")
+    for width in [320, 375, 390, 430, 1366]:
+        page.set_viewport_size({"width": width, "height": 820})
+        for tab in ["schedule", "standings", "leaderboard", "profile", "predictions"]:
+            page.locator(f'button[data-tab="{tab}"]').click(timeout=3000)
+            page.locator(f"#{tab}").wait_for(state="visible", timeout=3000)
+            page.evaluate("window.scrollTo(0,0)")
+            page.wait_for_timeout(220)
+            bad = page.evaluate("""() => [...document.querySelectorAll(
+              'html,button,summary,select,.score-controls')].filter(el => el.clientWidth &&
+              (el.scrollWidth > el.clientWidth + 1 ||
+              (el !== document.documentElement && el.scrollHeight > el.clientHeight + 1)))
+              .map(el=>el.id || el.className || el.tagName)""")
+            assert not bad, (width, tab, bad)
+            if shots:
+                page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
+        assert page.locator(".result-card").count() and page.locator(".pick").count()
+        print(width, "OK")
+    browser.close()
+assert not errors, errors

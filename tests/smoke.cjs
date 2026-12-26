@@ -1,0 +1,53 @@
+// Run from a checkout with Node.js. No CDN, credentials or database.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const html = read('index.html');
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML id');
+for (const file of ['config.js','app.js','style.css','manifest.webmanifest']) {
+  assert.ok(html.includes(file), file);
+  assert.ok(read(file).trim());
+}
+const manifest = JSON.parse(read('manifest.webmanifest'));
+assert.equal(manifest.start_url, './');
+for (const {src} of manifest.icons) assert.ok(fs.existsSync(path.join(root, src)), src);
+const stub = {addEventListener() {}};
+const context = vm.createContext({
+  window: {}, document: {...stub, getElementById(id) {
+    assert.ok(ids.includes(id), 'Missing #' + id);
+    return stub;
+  }}
+});
+const run = code => vm.runInContext(code, context);
+run(read('config.js'));
+const source = read('app.js');
+const offline = source.replace(/^init\(\)\.catch\([\s\S]*?^\);/m, '');
+assert.notEqual(offline, source, 'Review offline bootstrap after init changes');
+run(offline);
+assert.equal(run('dateKey("2026-12-27T21:00:00Z")'), '2026-12-28');
+for (const phase of ['waiting','first','break','closed']) {
+  assert.equal(context.canPredict({status:'live', prediction_phase:phase}), phase !== 'closed');
+}
+for (const status of ['finished','postponed','cancelled']) {
+  assert.equal(context.canPredict({status, prediction_phase:'first'}), false);
+}
+run('state.predictions.set(5,{edited:true})');
+assert.equal(context.lockControls(5), true);
+assert.equal(run('pickMethod("so")'), 'ot');
+assert.equal(run('pickMethod("reg")'), 'reg');
+const match = {status:'finished',finish_type:'so'};
+const reason = (points, finish_type) => context.pointsReason({points,finish_type,match});
+assert.equal(reason(0,'reg'), 'Не угадал');
+assert.equal(reason(5,'ot'), 'Победитель и способ завершения');
+assert.equal(reason(5,'reg'), 'Победитель и разница шайб');
+assert.equal(reason(7,'ot'), 'Победитель, разница шайб и способ завершения');
+for (const points of [1,3,4,8,10]) assert.ok(reason(points,'reg'));
+run('state.matches = [{id:1,home_team_id:7,away_team_id:1,start_at:"2026-12-01",status:"finished",home_score:0,away_score:2}]; state.historyRows = [...state.matches]');
+const next = {id:2,home_team_id:1,away_team_id:7,start_at:'2026-12-28'};
+assert.equal(context.headToHead(next).length, 1);
+assert.equal(context.headToHead({...next,away_team_id:2}).length, 0);
+console.log('OK: HTML, manifest, Moscow time, phases, edits, reasons, head-to-head');
