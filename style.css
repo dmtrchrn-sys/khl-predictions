@@ -752,7 +752,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .score-controls button { background:#263c55; border:1px solid #6682a1; color:white; min-width:46px; width:46px; height:46px; font:500 26px/1 Arial; }
 .score-controls button[data-score="1"] { background:#174951; border-color:#3a9596; color:#83fff2; }
 .score-value { font-size:30px; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
-.pick .methods { display:grid; grid-template-columns:1.48fr 1fr 1fr; gap:6px; margin:16px 0 12px; }
+.pick .methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:16px 0 12px; }
 .methods button { font-size:14px; padding:6px 3px; min-height:46px; line-height:1.2; color:#e0ebfa; }
 .methods button.active,.segmented button.active { border-color:var(--accent); color:#83fff0; background:#103d44; box-shadow:inset 0 0 0 1px var(--accent); }
 .methods button.active::before,.segmented button.active::before { content:"✓ "; }
@@ -1097,9 +1097,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .battle-rules { margin:26px 0 12px; padding:18px 2px 4px; border-top:1px solid #304858; }
 .battle-rules h3 { margin:0 0 12px; font-size:15px; color:#e1edf5; }
-.battle-rules ul { list-style:none; padding:0; margin:0; }
-.battle-rules li { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:7px 0; color:#bbccda; font-size:14px; line-height:1.35; }
-.battle-rules li strong { flex:none; min-width:22px; text-align:right; color:#80e6d9; }
 .battle-rules p { margin:12px 0 0; color:#99adbe; font-size:12px; line-height:1.4; }
 
 .result-card .result-header { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#aebed0; font-size:13px; }
@@ -1127,3 +1124,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #prediction-list .result-points {margin-top:5px;padding:4px 6px;gap:1px}
 #prediction-list .result-points strong {font-size:14px}
 #prediction-list [data-closed] .result-line {margin-top:9px}
+
+.pick .methods {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick .methods button {overflow-wrap:anywhere}
+.pick .methods button.active::before {content:none}
+.battle-rules {padding:16px clamp(10px,3vw,20px);border:1px solid #2b4054;border-radius:16px;background:#101e2c}
+.battle-rules h3 {margin:0;font-size:17px}
+.battle-rules p {margin:8px 0 0;line-height:1.5;color:#a9bdcf}
+.battle-rules .rule-heading,.battle-rules summary {display:grid;grid-template-columns:38px minmax(0,1fr) 12px;align-items:center;gap:10px}
+.rule-heading {margin:16px 0 6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#92adbf}
+.rule-heading span,.battle-rules strong {text-align:center}
+.battle-rules details {border-top:1px solid #263a4c}
+.battle-rules summary {list-style:none;cursor:pointer;min-height:44px;padding:6px 0;box-sizing:border-box;font-size:14px;line-height:1.35;color:#dce8f2}
+.battle-rules summary::-webkit-details-marker {display:none}
+.battle-rules strong {font-size:18px;color:#80e6d9;font-variant-numeric:tabular-nums}
+.battle-rules details:last-of-type strong {color:#9cafbf}
+.battle-rules summary::after {content:"";width:6px;height:6px;border:solid #8ea8bc;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.battle-rules details[open] summary::after {transform:rotate(225deg)}
+.battle-rules details div {padding:0 0 12px 48px;color:#acc3d6;font-size:13px;line-height:1.6}
+.battle-rules details b {color:#e6f4ff;white-space:nowrap}

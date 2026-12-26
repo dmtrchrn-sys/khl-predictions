@@ -23,11 +23,13 @@ const state = {
   pointsLoadedFor: null
 };
 
-const METHODS = {
+const RESULT_METHODS = {
   reg: "Основное время",
   ot: "Овертайм",
   so: "Буллиты"
 };
+const METHODS = {reg:"Основное время", ot:"Дополнительное время"};
+const pickMethod = type => type === "so" ? "ot" : type;
 
 const STATUS = {
   scheduled: "Предстоящий",
@@ -314,7 +316,7 @@ function getDraft(matchId) {
     state.drafts.set(id, {
       home: saved?.home_score ?? 0,
       away: saved?.away_score ?? 0,
-      method: saved?.finish_type ?? null
+      method: pickMethod(saved?.finish_type) ?? null
     });
   }
 
@@ -343,7 +345,7 @@ function scoreControl(side, value, id, teamId) {
 function saveState(id) {
   const d = getDraft(id);
   const p = state.predictions.get(id);
-  const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === p.finish_type;
+  const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === pickMethod(p.finish_type);
   if (state.saving.has(id)) return ["busy", "Сохраняем…", "Отправка"];
   if (p?.edited) return ["saved","✓ Правка использована","✓ Сохранено"];
   if (unchanged) return ["saved", "✓ Осталась 1 правка", "✓ Сохранено"];
@@ -365,7 +367,7 @@ function syncCard(id, clearError = true) {
   if (clearError || !msg.classList.contains("error")) {
     const p = state.predictions.get(id);
     matchMessage(id, mode === "edited" ?
-      `В игре пока ${p.home_score}:${p.away_score} · ${METHODS[p.finish_type]}` : "");
+      `В игре пока ${p.home_score}:${p.away_score} · ${METHODS[pickMethod(p.finish_type)]}` : "");
   }
 }
 
@@ -414,7 +416,7 @@ function predictionCard(match) {
               ${mode === "busy" || mode === "saved" ? "disabled" : ""}>${title}</button>
 
       <div id="message-${id}" role="status" class="match-message">${mode === "edited" ?
-        `В игре пока ${saved.home_score}:${saved.away_score} · ${esc(METHODS[saved.finish_type])}` : ""}</div>
+        `В игре пока ${saved.home_score}:${saved.away_score} · ${esc(METHODS[pickMethod(saved.finish_type)])}` : ""}</div>
     <div data-opponent="${id}" class="opponent-strip"></div>
     </article>
   `;
@@ -512,7 +514,7 @@ async function updateOpponents() {
       slot.innerHTML = rivals.map(({name,picks}) => {
         const p = picks.get(id);
         if (slot.hasAttribute("data-closed")) return resultRows({...p,match},name);
-        return p ? `<div>${esc(name)} · <b>${esc(p.home_score)}:${esc(p.away_score)}</b> · ${esc(METHODS[p.finish_type] || "—")}</div>` : "";
+        return p ? `<div>${esc(name)} · <b>${esc(p.home_score)}:${esc(p.away_score)}</b> · ${esc(METHODS[pickMethod(p.finish_type)] || "—")}</div>` : "";
       }).join("");
     }
   } catch {
@@ -570,7 +572,7 @@ async function savePrediction(id) {
   ) {
     matchMessage(
       id,
-      "В ОТ и по буллитам разница должна быть в одну шайбу.",
+      "В дополнительное время разница должна быть в одну шайбу.",
       true
     );
     return;
@@ -635,7 +637,7 @@ function schedulePrediction(match) {
   const result = exact ? "exact" : winner ? "winner" : "miss";
   const label = exact ? "Точный счёт" : winner ? "Победитель угадан" : "Победитель не угадан";
   const points = p.points == null ? "" : ` · ${esc(p.points)} очк.`;
-  return `<div class="schedule-prediction schedule-prediction--${result}"><span>Твой прогноз ${esc(p.home_score)}:${esc(p.away_score)} · ${esc(METHODS[p.finish_type] || "")}</span><strong>${label}${points}</strong></div>`;
+  return `<div class="schedule-prediction schedule-prediction--${result}"><span>Твой прогноз ${esc(p.home_score)}:${esc(p.away_score)} · ${esc(METHODS[pickMethod(p.finish_type)] || "")}</span><strong>${label}${points}</strong></div>`;
 }
 
 let matchDetailsRequest = 0;
@@ -682,7 +684,7 @@ function scheduleCard(match) {
         <div>
           <div class="score">${esc(score)}</div>
           <div class="muted">
-            ${finished ? esc(METHODS[match.finish_type]) : ""}
+            ${finished ? esc(RESULT_METHODS[match.finish_type]) : ""}
           </div>
         </div>
         ${teamCard(match.away_team_id, false, match.home_team_id)}
@@ -821,20 +823,13 @@ function dayTotal(games) {
 }
 
 function pointsReason(g) {
-  const m = g.match;
-  if (g.points == null || m?.status !== "finished") return "";
+  if (g.points == null || g.match?.status !== "finished") return "";
   const points = Number(g.points);
-  if (points === 0) return "Не угадал";
-  if (points === 7) return "Победитель, способ завершения и разница шайб";
-  if ([g.home_score,g.away_score,g.finish_type,m.home_score,m.away_score,m.finish_type].some(x => x == null)) return "";
-  const ph=Number(g.home_score), pa=Number(g.away_score), ah=Number(m.home_score), aa=Number(m.away_score);
-  if (points === 10 && ph===ah && pa===aa && g.finish_type===m.finish_type) return "Точный счёт и способ завершения";
-  if (points === 5 && Math.sign(ph-pa)===Math.sign(ah-aa) && g.finish_type===m.finish_type) return "Победитель и способ завершения";
-  if (points === 5 && ph-pa===ah-aa) return "Победитель и разница шайб";
-  if (points === 3) return "Победитель";
-  if (points === 2) return "Способ завершения";
-  return "";
+  if (points === 5) return pickMethod(g.finish_type) === pickMethod(g.match.finish_type)
+    ? "Победитель и способ завершения" : "Победитель и разница шайб";
+  return {"0":"Не угадал","1":"Способ завершения","3":"Победитель","4":"Победитель и количество шайб у одной команды","7":"Победитель, разница шайб и способ завершения","8":"Точный счёт","10":"Точный счёт и способ завершения"}[points] || "";
 }
+
 function gameCard(g, compare = false) {
   const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
   const m = g.match;
@@ -849,7 +844,7 @@ function gameCard(g, compare = false) {
 
 function resultRows(g, opponent = "") {
   const missing = opponent && g.home_score == null;
-  const score = x => `${esc(x.home_score)}:${esc(x.away_score)}<small>${esc(METHODS[x.finish_type] || "")}</small>`;
+  const score = x => `${esc(x.home_score)}:${esc(x.away_score)}<small>${esc((x === g ? METHODS[pickMethod(x.finish_type)] : RESULT_METHODS[x.finish_type]) || "")}</small>`;
   const m = g.match, reason = pointsReason(g);
   const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
   const fresh = ongoing && m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
@@ -1098,7 +1093,7 @@ async function renderProfile() {
     played_predictions: scored.length,
     total_points: scored.length ? dayTotal(scored) : 0,
     successful_predictions: scored.filter(r => Number(r.points)>0).length,
-    exact_predictions: scored.filter(r => Number(r.points)===10).length
+    exact_predictions: scored.filter(r => [8,10].includes(Number(r.points))).length
   };
   populateDays(v, rows);
   const players = await rankedPlayers(userId);

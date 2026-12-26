@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=inline-duel">
+  <link rel="stylesheet" href="style.css?v=battle-score">
 </head>
 <body>
 
@@ -132,15 +132,18 @@
     <div id="leaderboard-table" class="table-wrapper"></div>
     <section class="battle-rules" aria-labelledby="battle-rules-title">
       <h3 id="battle-rules-title">Как начисляются очки</h3>
-      <ul>
-        <li><span>Точный счёт и способ завершения</span><strong>10</strong></li>
-        <li><span>Победитель, способ завершения и разница шайб</span><strong>7</strong></li>
-        <li><span>Победитель и способ завершения</span><strong>5</strong></li>
-        <li><span>Победитель и разница шайб</span><strong>5</strong></li>
-        <li><span>Победитель</span><strong>3</strong></li>
-        <li><span>Способ завершения</span><strong>2</strong></li>
-      </ul>
-      <p>Очки не суммируются. Засчитывается лучший результат.</p>
+      <p>Засчитывается только лучший вариант. Овертайм и буллиты считаются дополнительным временем.</p>
+      <div class="rule-heading"><span>Очки</span>Что угадано</div>
+      <details><summary><strong>10</strong><span>Точный счёт и способ завершения</span></summary><div>Прогноз <b>3:2 ДОП</b> · Итог <b>3:2 ОТ</b></div></details>
+      <details><summary><strong>8</strong><span>Точный счёт</span></summary><div>Прогноз <b>3:2 ОСН</b> · Итог <b>3:2 Б</b></div></details>
+      <details><summary><strong>7</strong><span>Победитель, разница шайб и способ завершения</span></summary><div>Прогноз <b>4:3 ДОП</b> · Итог <b>3:2 Б</b></div></details>
+      <details><summary><strong>5</strong><span>Победитель и разница шайб</span></summary><div>Прогноз <b>4:3 ОСН</b> · Итог <b>3:2 ОТ</b></div></details>
+      <details><summary><strong>5</strong><span>Победитель и способ завершения</span></summary><div>Прогноз <b>5:1 ОСН</b> · Итог <b>4:2 ОСН</b></div></details>
+      <details><summary><strong>4</strong><span>Победитель и количество шайб у одной команды</span></summary><div>Прогноз <b>4:3 ДОП</b> · Итог <b>4:2 ОСН</b></div></details>
+      <details><summary><strong>3</strong><span>Победитель</span></summary><div>Прогноз <b>3:2 ДОП</b> · Итог <b>4:1 ОСН</b></div></details>
+      <details><summary><strong>1</strong><span>Способ завершения</span></summary><div>Прогноз <b>1:3 ОСН</b> · Итог <b>4:2 ОСН</b></div></details>
+      <details><summary><strong>0</strong><span>Ничего не угадано</span></summary><div>Прогноз <b>2:3 ДОП</b> · Итог <b>4:2 ОСН</b></div></details>
+      <p>Нажми на правило, чтобы увидеть пример. ОСН — основное время, ДОП — дополнительное, ОТ — овертайм, Б — буллиты.</p>
     </section>
   </section>
 
@@ -181,7 +184,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=inline-duel"></script>
+<script src="app.js?v=battle-score"></script>
 
 </body>
 </html>
