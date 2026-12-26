@@ -523,8 +523,9 @@ async function renderRivalPredictions(date) {
     if (request !== state.rivalsVersion || state.predictionFilter !== "rivals" || state.user?.id !== user.id || state.predictionDate !== date) return;
     target.innerHTML = games.map(m => {
       const rows = results.flatMap(({player,rows}) => rows.filter(p => Number(p.match_id) === Number(m.id)).map(p => ({...p,username:player.username})));
+      if (m.status === "finished" || (m.prediction_phase === "closed" && ["live","scheduled"].includes(m.status))) return rows.length ? rows.map(p => gameCard({...p,match:m})).join("") : gameCard({match:m,username:"Нет прогноза"});
       if (!rows.length) return `<article class="card pick rivals-pick"><div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК</span><span>${esc(displayStatus(m))}</span></div><div class="match-teams"><div>${teamCard(m.home_team_id, false)}</div><div class="muted">VS</div><div>${teamCard(m.away_team_id, false)}</div></div><p class="muted rival-empty">У соперников нет прогнозов на этот матч.</p></article>`;
-      return rows.map(p => m.status === "finished" ? gameCard({...p,match:m}) : `<article class="card pick rivals-pick">
+      return rows.map(p => `<article class="card pick rivals-pick">
         <div class="match-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span><span class="pick-state">${esc(p.username)}</span></div>
         <div class="match-teams">
           <div>${teamCard(m.home_team_id, false)}<div class="rival-score" aria-label="Прогноз хозяев">${esc(p.home_score)}</div></div>
@@ -860,6 +861,11 @@ function gameCard(g) {
   const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
   const score = x => `${esc(x.home_score)}:${esc(x.away_score)}<small>${esc(METHODS[x.finish_type] || "")}</small>`;
   const m = g.match, reason = pointsReason(g);
+  const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
+  const fresh = ongoing && m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
+  const result = m.status === "finished" ? score(m) : ongoing
+    ? (fresh ? score(m.live) : "—<small>Обновляем счёт</small>")
+    : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается";
   const player = g.username ? `<span class="game-player">${esc(g.username)}</span>` : "";
   const points = g.points == null ? "—" : String(Number(g.points));
   return `<article class="player-game card result-card">
@@ -867,10 +873,10 @@ function gameCard(g) {
     <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
     <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
-      <div class="player-result">Результат<b>${m.status === "finished" ? score(m) : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается"}</b></div>
+      <div class="player-result">${ongoing ? "Текущий счёт" : "Результат"}<b>${result}</b></div>
     </div>
     <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
-      <strong>Очки · ${esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+      <strong>${ongoing ? "Матч в процессе" : "Очки · " + esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
     </div>
   </article>`;
 }
@@ -935,7 +941,7 @@ function drawPlayer(v = playerView) {
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
     </article>` : ""}
-    ${!dates.length ? empty(v.own ? "У тебя пока нет прогнозов." : "У игрока пока нет сохранённых прогнозов.") : `
+    ${v.own ? "" : !dates.length ? empty("У игрока пока нет сохранённых прогнозов.") : `
       <div class="player-dates">
         <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
           ${dates.some(d => d < date) ? "" : "disabled"}>‹</button>
@@ -1404,7 +1410,7 @@ async function init() {
 
   setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
   setInterval(() => {
-    if (!document.hidden && ((state.tab === "predictions" && state.predictionFilter === "rivals") || state.matches.some(m => m.status !== "finished" &&
+    if (!document.hidden && ((state.tab === "predictions" && state.predictionFilter === "rivals") || state.matches.some(m => m.status === "live" || m.status !== "finished" &&
         m.prediction_phase !== "closed" && Date.parse(m.start_at) <= Date.now() &&
         Date.now()-Date.parse(m.start_at)<7200000))) refresh();
   }, 15000);
