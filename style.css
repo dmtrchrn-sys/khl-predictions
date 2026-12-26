@@ -1176,3 +1176,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #prediction-list .rival-fold > summary::-webkit-details-marker {display:none}
 #prediction-list .rival-fold > summary::after {content:"";width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:3px}
 #prediction-list .rival-fold[open] > summary::after {transform:rotate(225deg)}
+
+.player-panel .player-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.profile-analysis-rates {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.profile-analysis-rates div {min-width:0;padding:10px 8px;text-align:center;align-items:center;justify-content:center}
+.profile-analysis-rates b {font-size:clamp(17px,4.3vw,22px)}
+.profile-analysis-rates span {font-size:12px;line-height:1.3;overflow-wrap:anywhere}

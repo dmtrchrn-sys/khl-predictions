@@ -935,11 +935,14 @@ function personalPredictionStats(rows) {
   const matches = new Map(state.matches.map(m => [Number(m.id), m]));
   const teams = new Map();
   let total = 0, winners = 0, exact = 0;
+  const dailyPoints = new Map();
   for (const row of rows) {
     const m = matches.get(Number(row.match_id));
     if (!m || m.status !== "finished" || row.points == null ||
         [row.home_score,row.away_score,m.home_score,m.away_score].some(x => x == null)) continue;
     total++;
+    const day = dateKey(m.start_at);
+    dailyPoints.set(day, (dailyPoints.get(day) || 0) + Number(row.points));
     if (Math.sign(Number(row.home_score)-Number(row.away_score)) === Math.sign(Number(m.home_score)-Number(m.away_score))) winners++;
     if (Number(row.home_score) === Number(m.home_score) && Number(row.away_score) === Number(m.away_score)) exact++;
     for (const id of [m.home_team_id,m.away_team_id]) {
@@ -952,7 +955,11 @@ function personalPredictionStats(rows) {
   const formatTeam = item => `<li><strong>${esc(state.teams.get(item.id)?.name || "Команда")}</strong><span>${(item.points/item.count).toLocaleString("ru-RU",{maximumFractionDigits:2})} очк. · ${item.count} матч.</span></li>`;
   const top = list => list.length ? `<ol class="profile-team-list">${list.map(formatTeam).join("")}</ol>` : '<p class="muted">Пока нет данных</p>';
   const worst = [...ranked].sort((a,b) => a.points/a.count-b.points/b.count || a.id-b.id);
-  return {total,winners:percentage(winners),best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
+  const dayEntries = [...dailyPoints.entries()].sort((a,b) => b[1]-a[1] || b[0].localeCompare(a[0]));
+  const averageDay = dayEntries.length ? (dayEntries.reduce((sum, [,points]) => sum + points, 0) / dayEntries.length).toLocaleString("ru-RU",{maximumFractionDigits:1}) : "—";
+  const bestDay = dayEntries[0];
+  const bestDate = bestDay ? bestDay[0].split("-").reverse().join(".") : "";
+  return {total,winners:percentage(winners),averageDay,bestDay:bestDay ? bestDay[1] : "—",bestDate,best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
 }
 
 function playerAvatar(username) {
@@ -966,11 +973,8 @@ function drawPlayer(v = playerView) {
   const { player: p, days, date } = v;
   const games = days?.get(date) || [];
   const played = Number(p.played_predictions);
-  const rate = played ? (100 * Number(p.successful_predictions) / played)
-    .toLocaleString("ru-RU", {maximumFractionDigits: 1}) + "%" : "—";
   const stats = [
-    ["Место", v.rank], ["Очки", Number(p.total_points)], ["Прогнозов", played],
-    ["Точные", Number(p.exact_predictions)], ["С очками", rate]
+    ["Место", v.rank], ["Очки", Number(p.total_points)], ["Прогнозов", played]
   ];
   $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
     ${v.own ? "" : '<button data-back-board>← К битве</button>'}
@@ -984,8 +988,9 @@ function drawPlayer(v = playerView) {
       <h3>Точность прогнозов</h3>
       <div class="profile-analysis-rates">
         <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
+        <div><b>${v.personal.averageDay}</b><span>Очков в день в среднем</span></div>
+        <div><b>${v.personal.bestDay}</b><span>Лучший день${v.personal.bestDate ? " · " + v.personal.bestDate : ""}</span></div>
       </div>
-      <p class="muted">Рассчитано по завершённым матчам · ${v.personal.total}</p>
       <div class="profile-team-stat team-best"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
