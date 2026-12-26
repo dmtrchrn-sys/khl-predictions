@@ -24,6 +24,8 @@ const state = {
   openRivals: new Set(),
   saving: new Set(),
   newPoints: new Set(),
+  seenScores: new Map(),
+  leaderIds: null,
   pointsLoadedFor: null
 };
 
@@ -533,6 +535,7 @@ function renderPredictions() {
     closed.map(g => gameCard(g,true)).join("") ||
     empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
   updateOpponents();
+  closed.forEach(g => state.newPoints.delete(Number(g.match.id)));
   loadSeasonHistory();
 }
 
@@ -664,6 +667,7 @@ async function savePrediction(id) {
     if (state.tab === "predictions") {
       if (result.data.edited) renderPredictions();
       else showPredictionCount(availableMatches(state.predictionDate));
+      requestAnimationFrame(() => animateOnce(document.querySelector(`[data-game-id="${id}"]`) || $(`match-${id}`), "save-confirmed"));
     }
 
   } catch (error) {
@@ -731,6 +735,22 @@ async function showMatchDetails(id) {
   }
 }
 
+function scoreChanged(area, match, score) {
+  if (!score || !match || !["live","finished"].includes(match.status)) return "";
+  const key = area + ":" + match.id;
+  const previous = state.seenScores.get(key);
+  state.seenScores.set(key, score);
+  return previous !== undefined && previous !== score ? "score-updated" : "";
+}
+
+function animateOnce(element, className) {
+  if (!element) return;
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+  element.addEventListener("animationend", () => element.classList.remove(className), {once:true});
+}
+
 function scheduleCard(match) {
 
   const finished = match.status === "finished";
@@ -749,7 +769,7 @@ function scheduleCard(match) {
       <div class="match-teams">
         ${teamCard(match.home_team_id, false, match.away_team_id)}
         <div>
-          <div class="score">${esc(score)}</div>
+          <div class="score ${scoreChanged("schedule",match,live ? score : "")}">${esc(score)}</div>
           <div class="muted">
             ${finished ? esc(RESULT_METHODS[match.finish_type]) : ""}
           </div>
@@ -911,11 +931,11 @@ function gameCard(g, compare = false) {
   const status = m.status === "finished"
     ? (RESULT_METHODS[m.finish_type] || "Матч завершён")
     : ongoing ? (live ? "LIVE · " + (periods[live.period] || "Матч в процессе") : "Матч в процессе · обновляем счёт") : displayStatus(m);
-  return `<article class="player-game card result-card">
+  return `<article class="player-game card result-card ${state.newPoints.has(Number(m.id)) ? "points-awarded" : ""}" data-game-id="${Number(m.id)}">
     <div class="result-header"><span>${esc(timeLabel(m.start_at))} МСК</span>${player}</div>
     <h3 class="game-clubs result-clubs">
       <span class="result-team">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)}</span></span>
-      <span class="result-match-score">${score}</span>
+      <span class="result-match-score ${scoreChanged("prediction",m,live ? score : "")}">${score}</span>
       <span class="result-team"><span>${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</span>
     </h3>
     <div class="result-match-status">${esc(status)}</div>
@@ -1104,11 +1124,14 @@ async function renderLeaderboard() {
   const left = players.find(p => String(p.username).trim().toLocaleLowerCase("ru-RU") === "dimasta") || players.find(p => p.user_id === userId) || players[0];
   const right = players.find(p => String(p.username).trim().toLocaleLowerCase("ru-RU") === "жена" && p.user_id !== left.user_id) || players.find(p => p.user_id !== left.user_id);
   const maxPoints = Math.max(...players.map(p => Number(p.total_points)));
+  const leaderIds = players.filter(p => Number(p.total_points) === maxPoints).map(p => String(p.user_id)).sort().join(",");
+  const leadersChanged = state.leaderIds !== null && state.leaderIds !== leaderIds;
+  state.leaderIds = leaderIds;
   const side = p => {
     if (!p) return '<div class="duel-player duel-empty">Ожидаем игрока</div>';
     const index = players.indexOf(p);
     return `<button type="button" data-player="${index}" class="duel-player ${p.user_id === userId ? "duel-own" : ""}" aria-label="Открыть профиль ${esc(p.username)}">
-      ${Number(p.total_points) === maxPoints ? '<span class="duel-crown" aria-label="Лидер">♛</span>' : '<span class="duel-crown" aria-hidden="true"></span>'}
+      ${Number(p.total_points) === maxPoints ? `<span class="duel-crown ${leadersChanged ? "crown-arrive" : ""}" aria-label="Лидер">♛</span>` : '<span class="duel-crown" aria-hidden="true"></span>'}
       ${playerAvatar(p.username)}<strong class="duel-name">${esc(p.username)}${p.user_id === userId ? " (ты)" : ""}</strong>
       <span class="duel-points">${Number(p.total_points)}</span><small>очков</small>
       <span class="duel-details"><span>Прогнозы <b>${Number(p.played_predictions)}</b></span><span>Точные <b>${Number(p.exact_predictions)}</b></span></span>
