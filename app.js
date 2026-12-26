@@ -371,6 +371,32 @@ function syncCard(id, clearError = true) {
   }
 }
 
+function headToHead(match) {
+  const pair = [Number(match.home_team_id), Number(match.away_team_id)].sort((x,y) => x-y).join(":");
+  return state.matches.filter(m => m.status === "finished" && m.home_score != null && m.away_score != null
+    && Number(m.id) !== Number(match.id)
+    && Date.parse(m.start_at) < Date.parse(match.start_at)
+    && [Number(m.home_team_id), Number(m.away_team_id)].sort((x,y) => x-y).join(":") === pair)
+    .sort((x,y) => Date.parse(y.start_at)-Date.parse(x.start_at));
+}
+
+function showHeadToHead(id) {
+  const match = state.matches.find(m => Number(m.id) === id);
+  if (!match) return;
+  const games = headToHead(match);
+  if (!games.length) return;
+  const name = id => esc(state.teams.get(Number(id))?.name || "Команда");
+  $("head-to-head-content").innerHTML = `<h2 id="head-to-head-title">Очные встречи</h2>
+    <p class="muted">${name(match.home_team_id)} — ${name(match.away_team_id)} · сезон ${esc(CONFIG.SEASON)}</p>
+    <div class="head-to-head-list">${games.map(m => `<div class="head-to-head-game">
+      <span class="head-to-head-date">${esc(dateLabel(m.start_at))}</span>
+      <div class="head-to-head-score"><span>${name(m.home_team_id)}</span><strong>${esc(m.home_score)}:${esc(m.away_score)}</strong><span>${name(m.away_team_id)}</span></div>
+      <small>${esc(RESULT_METHODS[m.finish_type] || "")}</small>
+    </div>`).join("")}</div>
+    <button type="button" class="club-close" data-close-head-to-head>Закрыть</button>`;
+  $("head-to-head-dialog").showModal();
+}
+
 function predictionCard(match) {
 
   const id = Number(match.id);
@@ -391,7 +417,7 @@ function predictionCard(match) {
           ${scoreControl("home", draft.home, id, match.home_team_id)}
         </div>
 
-        <div class="muted">VS</div>
+        <button type="button" class="head-to-head-button" data-head-to-head="${id}" ${headToHead(match).length ? 'aria-label="Показать очные встречи"' : 'disabled aria-label="Очных встреч в этом сезоне пока нет"'}>VS</button>
 
         <div>
           ${teamCard(match.away_team_id, true, match.home_team_id)}
@@ -1210,6 +1236,8 @@ document.addEventListener("click", async event => {
   if (!button) return;
 
   const data = button.dataset;
+  if (data.headToHead !== undefined) { showHeadToHead(Number(data.headToHead)); return; }
+  if (data.closeHeadToHead !== undefined) { $("head-to-head-dialog").close(); return; }
   if (data.matchDetails !== undefined) { await showMatchDetails(Number(data.matchDetails)); return; }
   if (data.closeMatchDetails !== undefined) { matchDetailsRequest++; $("match-details-dialog").close(); return; }
   if (data.id && lockControls(Number(data.id))) return;

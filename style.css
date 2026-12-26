@@ -1158,3 +1158,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #prediction-list .result-card .result-line .result-points .points-label {font-size:12px;color:#b9cbd5}
 
 .battle-rules .rule-row {display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:10px;min-height:44px;padding:6px 0;box-sizing:border-box;border-top:1px solid #263a4c;font-size:14px;line-height:1.35;color:#dce8f2}
+
+.pick .match-teams .head-to-head-button {position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:1;width:38px;height:32px;min-height:0;padding:0;border:1px solid #3b8e91;border-radius:9px;background:#153940;color:#a4f4e7;font-size:12px;font-weight:800;cursor:pointer}
+.pick .match-teams .head-to-head-button:disabled {border-color:#33434e;background:#1a2730;color:#6e7b84;opacity:.55;cursor:default}
+#head-to-head-dialog {width:min(92vw,480px);max-height:85vh;overflow:auto;box-sizing:border-box;color:#eef6ff;background:#101b29;border:1px solid #398c91;border-radius:18px;padding:20px;box-shadow:0 18px 60px #000a}
+#head-to-head-dialog::backdrop {background:#020813cc}
+#head-to-head-dialog h2 {font-size:19px;margin:0}
+#head-to-head-dialog .club-close {border-color:#398c91}
+.head-to-head-list {display:grid;gap:8px;margin-top:15px}
+.head-to-head-game {padding:10px;border:1px solid #30495a;border-radius:10px;background:#152736;text-align:center}
+.head-to-head-date,.head-to-head-game small {color:#9eb3c4;font-size:12px}
+.head-to-head-score {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.head-to-head-score span {overflow-wrap:anywhere}
+.head-to-head-score strong {color:#8ce7df;font-size:19px;white-space:nowrap}
