@@ -21,7 +21,7 @@ const state = {
   historyRows: null,
   historyLoading: false,
   historyFailed: false,
-  collapsedRivals: new Set(),
+  openRivals: new Set(),
   saving: new Set(),
   newPoints: new Set(),
   pointsLoadedFor: null
@@ -498,7 +498,7 @@ document.addEventListener("toggle", event => {
   const el = event.target;
   if (!el.matches?.("[data-rival-fold]") || !el.isConnected) return;
   const id = Number(el.dataset.rivalFold);
-  if (el.open) state.collapsedRivals.delete(id); else state.collapsedRivals.add(id);
+  if (el.open) state.openRivals.add(id); else state.openRivals.delete(id);
 }, true);
 
 function renderPredictions() {
@@ -902,12 +902,26 @@ function gameCard(g, compare = false) {
   const team = id => esc(state.teams.get(Number(id))?.name || "Команда");
   const m = g.match;
   const player = g.username ? `<span class="game-player">${esc(g.username)}</span>` : "";
+  const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
+  const live = ongoing && m.live && Date.now() - Date.parse(m.live.observed_at) < 15 * 60000 ? m.live : null;
+  const actual = m.status === "finished" ? m : live;
+  const score = actual && actual.home_score != null && actual.away_score != null
+    ? `${esc(actual.home_score)}:${esc(actual.away_score)}` : "—:—";
+  const periods = {1:"1-й период",10:"Первый перерыв",2:"2-й период",20:"Второй перерыв",3:"3-й период",30:"Перерыв",4:"Овертайм",5:"Буллиты"};
+  const status = m.status === "finished"
+    ? (RESULT_METHODS[m.finish_type] || "Матч завершён")
+    : ongoing ? (live ? "LIVE · " + (periods[live.period] || "Матч в процессе") : "Матч в процессе · обновляем счёт") : displayStatus(m);
   return `<article class="player-game card result-card">
-    <div class="result-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span>${player}</div>
-    <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
+    <div class="result-header"><span>${esc(timeLabel(m.start_at))} МСК</span>${player}</div>
+    <h3 class="game-clubs result-clubs">
+      <span class="result-team">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)}</span></span>
+      <span class="result-match-score">${score}</span>
+      <span class="result-team"><span>${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</span>
+    </h3>
+    <div class="result-match-status">${esc(status)}</div>
     ${compare === true ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
     ${resultRows(g)}
-    ${compare === true ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.collapsedRivals.has(Number(m.id)) ? "" : "open"}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
+    ${compare === true ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
   </article>`;
 }
 
@@ -916,14 +930,9 @@ function resultRows(g, opponent = "") {
   const score = x => `${esc(x.home_score)}:${esc(x.away_score)}<small>${esc((x === g ? METHODS[pickMethod(x.finish_type)] : RESULT_METHODS[x.finish_type]) || "")}</small>`;
   const m = g.match, reason = pointsReason(g);
   const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
-  const fresh = ongoing && m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
-  const result = m.status === "finished" ? score(m) : ongoing
-    ? (fresh ? score(m.live) : "—<small>Обновляем счёт</small>")
-    : ["cancelled","postponed"].includes(m.status) ? "—" : "—<small>Матч не начался</small>";
   const points = g.points == null ? "—" : String(Number(g.points));
   return `    <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
-      <div class="player-result">${ongoing ? "Текущий счёт" : "Результат"}<b>${missing ? "—" : result}</b></div>
       <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
         <span class="points-label">Очки</span><strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? "Правка использована" : esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
       </div>

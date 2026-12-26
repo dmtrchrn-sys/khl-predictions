@@ -1204,3 +1204,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
  .holiday-flakes span:nth-child(3) {right:2%;font-size:12px}
  .holiday-flakes span:nth-child(2),.holiday-flakes span:nth-child(4) {display:none}
 }
+
+#prediction-list .result-card .result-clubs {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin:8px 0 3px}
+#prediction-list .result-team {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+#prediction-list .result-team img {flex:none}
+#prediction-list .result-match-score {font-size:22px;font-weight:800;white-space:nowrap;color:#f0f9fb;font-variant-numeric:tabular-nums}
+#prediction-list .result-match-status {text-align:center;color:#a9c8d2;font-size:12px;margin:0 0 8px}
+#prediction-list .result-card .result-line {grid-template-columns:repeat(2,minmax(0,1fr))}
