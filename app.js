@@ -858,9 +858,9 @@ function resultRows(g, opponent = "") {
   return `${opponent ? `<div class="comparison-rival">Прогноз соперника · ${esc(opponent)}</div>` : ""}    <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="player-result">${ongoing ? "Текущий счёт" : "Результат"}<b>${missing ? "—" : result}</b></div>
-    </div>
-    <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
-      <strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? "Правка использована" : "Очки · " + esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+      <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
+        <span class="points-label">Очки</span><strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? "Правка использована" : esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+      </div>
     </div>
 `;
 }

@@ -1150,3 +1150,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #prediction-list [data-closed] .result-line {margin-top:0}
 #prediction-list [data-closed] .player-prediction {background:rgba(136,100,190,.12);border-color:rgba(180,147,232,.4)}
 #prediction-list [data-closed] .player-prediction b {color:#dbc7ff}
+
+#prediction-list .result-card .result-line {grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#prediction-list .result-card .result-line .result-points {width:auto;min-width:0;margin:0;padding:4px;line-height:1.2}
+#prediction-list .result-card .result-line .result-points strong {font-size:clamp(12px,3vw,15px);overflow-wrap:anywhere}
+#prediction-list .result-card .result-line .result-points span {font-size:11px;overflow-wrap:anywhere}
+#prediction-list .result-card .result-line .result-points .points-label {font-size:12px;color:#b9cbd5}
