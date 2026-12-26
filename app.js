@@ -811,6 +811,7 @@ let playerView = null;
 function closePlayer() {
   boardVersion++;
   playerView = null;
+  document.querySelector(".battle-rules").hidden = false;
   $("leaderboard-table").innerHTML = "";
   $("leaderboard-table").classList.add("table-wrapper");
 }
@@ -893,10 +894,9 @@ function playerAvatar(username) {
 }
 
 function drawPlayer(v = playerView) {
-  if (!v || !v.days) return;
+  if (!v) return;
   const { player: p, days, date } = v;
-  const dates = [...days.keys()].sort();
-  const games = days.get(date) || [];
+  const games = days?.get(date) || [];
   const played = Number(p.played_predictions);
   const rate = played ? (100 * Number(p.successful_predictions) / played)
     .toLocaleString("ru-RU", {maximumFractionDigits: 1}) + "%" : "—";
@@ -912,7 +912,7 @@ function drawPlayer(v = playerView) {
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
     </article>
-    ${v.own && v.personal ? `<article class="card profile-analysis">
+    ${v.personal ? `<article class="card profile-analysis">
       <h3>Точность прогнозов</h3>
       <div class="profile-analysis-rates">
         <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
@@ -922,18 +922,6 @@ function drawPlayer(v = playerView) {
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
     </article>` : ""}
-    ${v.own ? "" : !dates.length ? empty("У игрока пока нет сохранённых прогнозов.") : `
-      <div class="player-dates">
-        <button data-player-step="-1" aria-label="Предыдущий день с прогнозами"
-          ${dates.some(d => d < date) ? "" : "disabled"}>‹</button>
-        <input type="date" id="${v.own ? "own-date" : "player-date"}" aria-label="Дата прогнозов по Москве" value="${date}">
-        <button data-player-step="1" aria-label="Следующий день с прогнозами"
-          ${dates.some(d => d > date) ? "" : "disabled"}>›</button>
-      </div>
-      <div class="player-day"><span>${esc(dateLabel(date+"T12:00:00Z"))} · МСК</span>
-        <strong>Очки за день · ${dayTotal(games)}</strong></div>
-      ${games.length ? games.map(gameCard).join("") : empty("На эту дату нет доступных прогнозов.")}
-    `}
     ${v.own ? '<button data-logout>Выйти из аккаунта</button>' : ""}
   `;
   if (v.own) {
@@ -942,11 +930,18 @@ function drawPlayer(v = playerView) {
 }
 
 async function loadPlayer(v, version) {
-  const rows = await readAll(() => state.db.rpc("game_picks", {
-    nick:state.user.username,player:v.player.user_id
-  }).order("match_id"));
-  if (version !== boardVersion || v !== playerView || state.user?.id !== v.viewer) return;
-  populateDays(v, rows);
+  const current = () => version === boardVersion && v === playerView && state.user?.id === v.viewer;
+  drawPlayer(v);
+  try {
+    const rows = await readAll(() => state.db.rpc("game_picks", {
+      nick:state.user.username, player:v.player.user_id
+    }).order("match_id"));
+    if (!current()) return;
+    v.personal = personalPredictionStats(rows);
+    drawPlayer(v);
+  } catch {
+    if (current()) $("leaderboard-table").insertAdjacentHTML("beforeend",empty("Не удалось обновить точность прогнозов."));
+  }
 }
 
 function populateDays(v, rows) {
@@ -970,15 +965,6 @@ function populateDays(v, rows) {
   }
   drawPlayer(v);
 }
-
-document.addEventListener("change", event => {
-  const v = event.target.id === "own-date" ? ownView :
-    event.target.id === "player-date" ? playerView : null;
-  if (!v) return;
-  const date = event.target.value;
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) v.date = date;
-  drawPlayer(v);
-});
 
 async function rankedPlayers(userId) {
   const rows = await readAll(() => state.db
@@ -1055,12 +1041,10 @@ async function renderLeaderboard() {
       const v = {player: players[index], rank: index + 1, viewer: userId};
       playerView = v;
       element.classList.remove("table-wrapper");
-      element.innerHTML = '<button data-back-board>← К битве</button>' + empty("Загружаем прогнозы…");
+      boardVersion++;
+      document.querySelector(".battle-rules").hidden = true;
+      loadPlayer(v, boardVersion);
       element.scrollIntoView({block:"nearest"});
-      loadPlayer(v, ++boardVersion).catch(() => {
-        if (v === playerView) element.innerHTML = '<button data-back-board>← К битве</button>' +
-          empty("Не удалось загрузить прогнозы. Открой профиль ещё раз.");
-      });
     };
   });
 }
@@ -1232,16 +1216,6 @@ document.addEventListener("click", async event => {
     showTab("leaderboard");
     return;
   }
-  const view = state.tab === "profile" ? ownView : playerView;
-  if (data.playerStep && view?.days) {
-    const dates = [...view.days.keys()].sort();
-    const next = data.playerStep === "1" ? dates.find(d => d > view.date)
-      : dates.reverse().find(d => d < view.date);
-    if (next) view.date = next;
-    drawPlayer(view);
-    return;
-  }
-
   if (data.tab) {
     showTab(data.tab);
     window.scrollTo(0, 0);
