@@ -1113,3 +1113,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .result-card .result-points--win strong { color:#8ae6b9; }
 .result-card .result-points--zero { border-color:#774951; background:#392a32; }
 .result-card .result-points--zero strong,.result-card .result-points--zero span { color:#ffc0c1; }
+
+#prediction-list .opponent-strip:empty {display:none}
+#prediction-list .opponent-strip, #prediction-list [data-closed] {text-align:center;font-size:13px;color:#bacadd;overflow-wrap:anywhere}
+#prediction-list .opponent-strip {border:1px solid #395569;border-radius:9px;padding:5px 8px;margin-top:5px;line-height:1.3}
+.opponent-strip b {color:#8ce7df}
+#prediction-list .result-card {padding:12px}
+#prediction-list .game-clubs {margin:7px 0}
+#prediction-list .result-line {padding-top:0;border:0;gap:6px;font-size:12px}
+#prediction-list .result-line > div {padding:4px;gap:1px;overflow-wrap:anywhere}
+#prediction-list .result-line b {display:block;font-size:17px;line-height:1.2}
+#prediction-list .result-line small {display:block;font-size:12px}
+#prediction-list .result-points {margin-top:5px;padding:4px 6px;gap:1px}
+#prediction-list .result-points strong {font-size:14px}
+#prediction-list [data-closed] .result-line {margin-top:9px}
