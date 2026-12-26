@@ -1182,3 +1182,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .profile-analysis-rates div {min-width:0;padding:10px 8px;text-align:center;align-items:center;justify-content:center}
 .profile-analysis-rates b {font-size:clamp(17px,4.3vw,22px)}
 .profile-analysis-rates span {font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+
+/* Новогоднее оформление верхней части */
+.header {position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 10%,rgba(34,104,114,.38),transparent 58%),linear-gradient(110deg,#101b30,#18384b 55%,#13293b)}
+.header::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,#b7eee7 48%,transparent);opacity:.4;pointer-events:none}
+.header-inner {min-height:100px;padding-top:22px}
+.holiday-garland {position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 2px);left:0;right:0;height:16px;display:flex;align-items:flex-start;justify-content:space-around;pointer-events:none}
+.holiday-garland::before {content:"";position:absolute;top:2px;left:0;right:0;height:5px;border-top:1px solid rgba(210,237,232,.42);border-radius:50%}
+.holiday-garland span {position:relative;top:4px;width:5px;height:7px;border-radius:50%;background:#9be8df;box-shadow:0 0 8px rgba(120,231,219,.75)}
+.holiday-garland span:nth-child(3n+2) {background:#f7c988;box-shadow:0 0 8px rgba(247,201,136,.7)}
+.holiday-garland span:nth-child(3n) {background:#ef8991;box-shadow:0 0 8px rgba(239,137,145,.65)}
+.holiday-flakes {position:absolute;inset:0;pointer-events:none;color:#d6f5ef;opacity:.6}
+.holiday-flakes span {position:absolute;font-size:20px;line-height:1}
+.holiday-flakes span:nth-child(1) {left:5%;top:38%}
+.holiday-flakes span:nth-child(2) {left:19%;bottom:14%;font-size:13px}
+.holiday-flakes span:nth-child(3) {right:5%;bottom:16%;font-size:15px}
+.holiday-flakes span:nth-child(4) {right:20%;top:34%;font-size:17px}
+@media(max-width:480px) {
+ .header-inner {min-height:84px;padding-top:18px}
+ .holiday-flakes span:nth-child(1) {left:2%;font-size:13px}
+ .holiday-flakes span:nth-child(3) {right:2%;font-size:12px}
+ .holiday-flakes span:nth-child(2),.holiday-flakes span:nth-child(4) {display:none}
+}
