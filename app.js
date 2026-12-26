@@ -487,7 +487,7 @@ function renderPredictions() {
     $("prediction-count").textContent = "Матчей: " + closed.length +
       (state.user ? " · Очки за день: " + dayTotal(closed) : "");
   }
-  $("prediction-list").innerHTML = matches.map(predictionCard).join("") +
+  $("prediction-list").innerHTML = matches.map(m => state.predictions.get(Number(m.id))?.edited ? gameCard({...state.predictions.get(Number(m.id)),match:m},true) : predictionCard(m)).join("") +
     (matches.length && closed.length ? "<h3>Приём прогнозов закрыт</h3>" : "") +
     closed.map(g => gameCard(g,true)).join("") ||
     empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
@@ -596,7 +596,8 @@ async function savePrediction(id) {
     state.drafts.delete(id);
     state.predictions.set(id, result.data);
     if (state.tab === "predictions") {
-      showPredictionCount(availableMatches(state.predictionDate));
+      if (result.data.edited) renderPredictions();
+      else showPredictionCount(availableMatches(state.predictionDate));
     }
 
   } catch (error) {
@@ -838,6 +839,7 @@ function gameCard(g, compare = false) {
   return `<article class="player-game card result-card">
     <div class="result-header"><span>${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</span>${player}</div>
     <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
+    ${compare === true ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
     ${resultRows(g)}
     ${compare === true ? `<div data-closed data-opponent="${Number(m.id)}"></div>` : ""}
   </article>`;
@@ -851,14 +853,14 @@ function resultRows(g, opponent = "") {
   const fresh = ongoing && m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
   const result = m.status === "finished" ? score(m) : ongoing
     ? (fresh ? score(m.live) : "—<small>Обновляем счёт</small>")
-    : ["cancelled","postponed"].includes(m.status) ? "—" : "Ожидается";
+    : ["cancelled","postponed"].includes(m.status) ? "—" : "—<small>Матч не начался</small>";
   const points = g.points == null ? "—" : String(Number(g.points));
-  return `    <div class="player-line result-line">
-      <div class="player-prediction">${opponent ? esc(opponent) : "Прогноз"}<b>${g.home_score != null ? score(g) : "—"}</b></div>
+  return `${opponent ? `<div class="comparison-rival">Прогноз соперника · ${esc(opponent)}</div>` : ""}    <div class="player-line result-line">
+      <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="player-result">${ongoing ? "Текущий счёт" : "Результат"}<b>${missing ? "—" : result}</b></div>
     </div>
     <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
-      <strong>${missing ? "—" : ongoing ? "Матч в процессе" : "Очки · " + esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+      <strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? "Правка использована" : "Очки · " + esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
     </div>
 `;
 }

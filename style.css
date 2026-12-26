@@ -1143,3 +1143,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .battle-rules details[open] summary::after {transform:rotate(225deg)}
 .battle-rules details div {padding:0 0 12px 48px;color:#acc3d6;font-size:13px;line-height:1.6}
 .battle-rules details b {color:#e6f4ff;white-space:nowrap}
+
+#prediction-list .comparison-owner,#prediction-list .comparison-rival {margin:9px 0 5px;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:700;text-align:left;line-height:1.25}
+#prediction-list .comparison-owner {color:#8ce7df;background:rgba(46,155,146,.16);border-left:3px solid #54cfc1}
+#prediction-list .comparison-rival {color:#dbc7ff;background:rgba(136,100,190,.16);border-left:3px solid #b493e8}
+#prediction-list [data-closed] .result-line {margin-top:0}
+#prediction-list [data-closed] .player-prediction {background:rgba(136,100,190,.12);border-color:rgba(180,147,232,.4)}
+#prediction-list [data-closed] .player-prediction b {color:#dbc7ff}
