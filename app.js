@@ -712,29 +712,157 @@ function schedulePrediction(match) {
 }
 
 let matchDetailsRequest = 0;
-async function showMatchDetails(id) {
-  const m = state.matches.find(x => Number(x.id) === id);
-  if (!m) return;
-  const request = ++matchDetailsRequest, dialog = $("match-details-dialog"), content = $("match-details-content");
-  const name = teamId => esc(state.teams.get(Number(teamId))?.name || "Команда");
-  const final = m.status === "finished", live = m.live && Date.now()-Date.parse(m.live.observed_at)<15*60000;
-  const score = final ? esc(m.home_score)+":"+esc(m.away_score) : live ? esc(m.live.home_score)+":"+esc(m.live.away_score) : "— : —";
-  content.innerHTML = `<h2 id="match-details-title">${name(m.home_team_id)} — ${name(m.away_team_id)}</h2><p class="match-detail-score">${score}</p><p class="muted">${esc(dateLabel(m.start_at))} · ${esc(timeLabel(m.start_at))} МСК · ${esc(displayStatus(m))}</p><div id="period-details" aria-live="polite">${final || live ? "Загружаем счёт по периодам…" : "Матч ещё не начался."}</div><button type="button" data-close-match-details class="club-close">Закрыть</button>`;
-  if (!dialog.open) dialog.showModal();
-  if (!final && !live) return;
-  try {
-    const {data,error} = await state.db.rpc("match_period_scores",{game_id:id});
-    if (request !== matchDetailsRequest || !dialog.open) return;
-    const target = $("period-details");
-    if (error || !data) { target.textContent = "Счёт по периодам временно недоступен."; return; }
-    const fields = [["first_period","1-й период"],["second_period","2-й период"],["third_period","3-й период"],["overtime","Овертайм"],["bullitt","Буллиты"]];
-    const rows = fields.filter(([key]) => typeof data[key] === "string" && /^\d{1,2}:\d{1,2}$/.test(data[key]));
-    target.innerHTML = rows.length ? rows.map(([key,label]) => `<div class="match-detail-row"><span>${label}</span><strong>${esc(data[key])}</strong></div>`).join("") : "Счёт по периодам пока недоступен.";
-  } catch {
-    if (request === matchDetailsRequest && dialog.open) $("period-details").textContent = "Счёт по периодам временно недоступен.";
-  }
+const reportCache = new Map();
+const displayVal = v => v == null ? "—" : esc(v);
+const numFmt = v => Number(v).toLocaleString("ru-RU",{maximumFractionDigits:2});
+const ratio = (v,n) => n ? numFmt(100*v/n)+"%" : "—";
+const gamePeriod = p => ({1:"1-й период",2:"2-й период",3:"3-й период",4:"Овертайм",5:"Буллиты",10:"Первый перерыв",20:"Второй перерыв",30:"Перерыв"})[p] || "Матч в процессе";
+function reportFor(m) {
+ const d=reportCache.get(Number(m.id));
+ return d && d.home.khl_id==m.home_team_id && d.away.khl_id==m.away_team_id ? d : null;
 }
-
+async function reports(ms,refresh=false){
+ const need=ms.filter(m=>refresh||!reportFor(m));
+ if(!need.length)return;
+ const {data,error}=await state.db.functions.invoke("khl-details",{body:{games:need.map(m=>({match:Number(m.id),web:m.event_id}))}});
+ if(error||!data?.rows)throw Error("Нет данных");
+ for (const d of data.rows) if(d?.home && d.away)reportCache.set(Number(d.khl_id),d);
+}
+function reportEvents(d){
+ const events=[...(d.goals||[]).map(g=>({...g,goal:true})),...(d.penalties||[])].sort((a,b)=>a.time-b.time);
+ let period="",html="";
+ for(const e of events){
+  const person=e.author||e.violator;
+  const side=[d.home,d.away].find(t=>t.id===person?.team_id);
+  const title=e.status_abbr==="шб"?"Буллиты":e.period?gamePeriod(e.period):"Другие события";
+  if(period!==title){period=title;html+='<h4>'+esc(title)+'</h4>'}
+  const clock=e.time==null?"—":Math.floor(e.time/60)+":"+String(e.time%60).padStart(2,"0");
+  const desc=e.goal?[e.status,e.assistants?.map(p=>p.name).join(", ")]:[e.penalty_reason];
+  html+='<div class="event-row"><time>'+clock+'</time><div><b>'+esc(person?.name||side?.name||"—")+'</b><small>'+esc([side?.name,...desc].filter(Boolean).join(" · "))+'</small></div><strong>'+ (e.goal?displayVal(e.score):e.penalty_time!=null?esc(e.penalty_time)+" мин":"Штраф")+'</strong></div>';
+ }
+ return html||'<p class="muted">Событий пока нет</p>';
+}
+function gameReport(d){
+ const pairs=[["В створ","shots"],["Все броски","shots_all"],["Большинство",t=>t.ppg!=null&&t.ppc!=null?t.ppg+" / "+t.ppc:null],["Штраф, мин","pim"],["Вбрасывания","vbr"],["Силовые приёмы","hits"],["Блокировки","bls"],["Голы в меньшинстве","shg"]];
+ const compare=pairs.map(([label,k])=>{
+ const val=t=>displayVal(typeof k==="function"?k(t):t[k]);
+ return '<div class="stat-pair"><b>'+val(d.home)+'</b><span>'+label+'</span><b>'+val(d.away)+'</b></div>';
+ }).join("");
+ const periods=["first_period","second_period","third_period","overtime","bullitt"].map((k,i)=>d.scores?.[k]?'<span>'+["1-й","2-й","3-й","ОТ","Б"][i]+' <b>'+esc(d.scores[k])+'</b></span>':"").join("");
+ return '<div class="period-strip">'+periods+'</div><h3>Сравнение команд</h3>'+compare+'<h3>Ход матча</h3>'+reportEvents(d);
+}
+let reportTimer;
+async function showMatchDetails(id){
+ const dialog=$("match-details-dialog"),content=$("match-details-content"),request=++matchDetailsRequest;
+ const m=state.matches.find(m=>Number(m.id)===id); if(!m)return;
+ clearTimeout(reportTimer);
+ const title=[m.home_team_id,m.away_team_id].map(id=>esc(state.teams.get(Number(id))?.name)).join(" — ");
+ content.innerHTML='<button class="report-back" data-close-match-details>‹ К матчам</button><h2 id="match-details-title">'+title+'</h2><div class="match-detail-score" id="game-score"></div><div class="muted" id="game-state"></div><div id="game-report"></div><small id="game-update"></small>';
+ dialog.showModal();dialog.scrollTop=0;
+ const current=()=>request===matchDetailsRequest&&dialog.open;
+ async function update(){
+  if(!current())return;
+  const row=state.matches.find(x=>Number(x.id)===id)||m;
+  const final=row.status==="finished", live=row.live && Date.now()-Date.parse(row.live.observed_at)<900000?row.live:null;
+  const actual=final?row:live;
+  const when=dateLabel(row.start_at)+" · "+timeLabel(row.start_at)+" МСК";
+  if(actual)$("game-score").textContent=actual.home_score+":"+actual.away_score;
+  $("game-state").textContent=when+" · "+(final?RESULT_METHODS[row.finish_type]||"Завершён":live?gamePeriod(live.period):displayStatus(row));
+  if(!final&&!live&&row.status!=="live"&&row.prediction_phase!=="closed"){ $("game-update").textContent=displayStatus(row);return; }
+  $("game-update").textContent="Обновляем статистику…";
+  try{
+   const ref=state.historyRows?.find(x=>Number(x.id)===id)||row;
+   const previous=reportFor(row);
+   await reports([ref],!final||previous?.game_state_key!=="finished");
+   if(!current())return;
+   const d=reportFor(row);
+   if(!d||final&&d.game_state_key!=="finished"||d===previous&&(!final||d.game_state_key!=="finished"))throw Error();
+   if(!final&&d.score)$("game-score").textContent=d.score;
+   if(!final)$("game-state").textContent=when+" · "+(d.game_state_key==="finished"?"Завершён":gamePeriod(d.period));
+   $("game-report").innerHTML=gameReport(d);
+   $("game-update").textContent="Обновлено в "+timeLabel(d.updated)+" МСК";
+  }catch{
+   if(!current())return;
+   $("game-update").textContent="Статистика временно недоступна. ";
+   const retry=document.createElement("button");retry.textContent="Повторить";retry.onclick=()=>{clearTimeout(reportTimer);update()};$("game-update").append(retry);
+   if(!$("game-report").innerHTML){
+    const {data}=await state.db.rpc("match_period_scores",{game_id:id});
+    if(current()&&data&&!$("game-report").innerHTML)$("game-report").innerHTML=gameReport({scores:data,home:{},away:{}}).split("<h3>")[0];
+   }
+  }
+  if(current()&&!final)reportTimer=setTimeout(update,30000);
+ }
+ update();
+}
+let clubVersion=0;
+function clubSummary(games,id,s){
+ const home=g=>Number(g.home_team_id)===id;
+ const gf=g=>Number(home(g)?g.home_score:g.away_score),ga=g=>Number(home(g)?g.away_score:g.home_score);
+ const win=g=>gf(g)>ga(g),sum=fn=>games.reduce((n,g)=>n+fn(g),0);
+ const record=list=>list.length?list.filter(win).length+" В · "+list.filter(g=>!win(g)).length+" П":"—";
+ const streak=games.findIndex(g=>win(g)!==win(games[0]));
+ const rows=[["Матчи",s.played],["Очки",s.points],["Победы",s.wins],["Поражения",s.losses],["Шайбы",games.length?sum(gf)+" : "+sum(ga):"—"],["За матч",games.length?numFmt(sum(gf)/games.length)+" : "+numFmt(sum(ga)/games.length):"—"],["Дома",record(games.filter(home))],["В гостях",record(games.filter(g=>!home(g)))],["Серия",games.length?(streak<0?games.length:streak)+(win(games[0])?" В":" П"):"—"]];
+ return '<div class="club-grid">'+rows.map(([l,v])=>'<div><small>'+l+'</small><b>'+displayVal(v)+'</b></div>').join("")+'</div><h3>Последние матчи</h3>'+ (games.slice(0,5).map(g=>'<div class="club-game"><small>'+esc(dateKey(g.start_at).slice(5).split("-").reverse().join("."))+'</small><span>'+esc(state.teams.get(Number(home(g)?g.away_team_id:g.home_team_id))?.name)+'</span><b class="'+(win(g)?"win-text":"loss-text")+'">'+gf(g)+':'+ga(g)+'</b></div>').join("")||"—");
+}
+function squadStats(games,id){
+ const players=new Map(),special={ppg:0,ppc:0,against:0,chances:0,shots:0,n:0,pp:0,pk:0};
+ const list=games.map(reportFor).filter(d=>d?.game_state_key==="finished");
+ for(const d of list){
+  const [t,other]=d.home.khl_id==id?[d.home,d.away]:[d.away,d.home];
+  if(t.ppg!=null&&t.ppc!=null){special.ppg+=+t.ppg;special.ppc+=+t.ppc;special.pp++}
+  if(other.ppg!=null&&other.ppc!=null){special.against+=+other.ppg;special.chances+=+other.ppc;special.pk++}
+  if(t.shots!=null){special.shots+=+t.shots;special.n++}
+  const goals=(d.goals||[]).filter(g=>g.author?.team_id==t.id&&g.status_abbr!=="шб");
+  for(const p of t.players){
+   if(!p.khl_id)continue;
+   let v=players.get(p.khl_id);
+   if(!v){v={name:p.name,number:p.shirt_number,role:p.role_key,gp:0,g:0,a:0,pts:0,pim:0,toi:0,shots:0,last:d===list[0]};players.set(p.khl_id,v)}
+   if(!(p.stats?.toi>0))continue;
+   const same=x=>x?.shirt_number===p.shirt_number&&x?.name===p.name;
+   v.gp++;v.toi+=p.stats.toi;v.g+=goals.filter(g=>same(g.author)).length;
+   v.a+=goals.filter(g=>g.assistants?.some(same)).length;v.pts=v.g+v.a;
+   for(const k of ["pim","shots"])v[k]=v[k]==null||p.stats[k]==null?null:v[k]+Number(p.stats[k]);
+  }
+ }
+ return {players:[...players.values()],special,count:list.length,latest:list[0]};
+}
+function drawSquad(games,id){
+ const {players,special:s,count,latest}=squadStats(games,id);
+ const current=$("roster-mode").value==="last",sort=$("roster-sort").value;
+ const cols=[["gp","И"],["g","Г"],["a","П"],["pts","О"],["shots","БВ"],["pim","Штр"]];
+ $("club-extra").innerHTML='<div class="club-grid">'+[["Большинство",ratio(s.ppg,s.ppc)],["Меньшинство",ratio(s.chances-s.against,s.chances)],["В створ за игру",s.n?numFmt(s.shots/s.n):"—"]].map(([l,v])=>'<div><small>'+l+'</small><b>'+v+'</b></div>').join("")+'</div>';
+ $("club-sample").textContent="Статистика по протоколам · "+count+" из "+games.length+" игр";
+ $("squad-hint").textContent=latest?(current?"Заявка на "+dateKey(latest.start_at).split("-").reverse().join(".")+". ":"Все участники загруженных матчей. ")+"Показатели по загруженным играм сезона.":"Заявки пока недоступны.";
+ $("club-roster").innerHTML=[["forward","Нападающие"],["defensemen","Защитники"],["goaltender","Вратари"]].map(([role,label])=>{
+ const group=players.filter(p=>p.role===role&&(!current||p.last)).sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"ru"):(b[sort]??-1)-(a[sort]??-1)||a.name.localeCompare(b.name,"ru"));
+ const fields=role==="goaltender"?[["gp","И"],["toi","Мин"],["pim","Штр"]]:cols;
+ return !group.length?"":'<h4>'+label+'</h4><div class="roster-scroll"><table><thead><tr><th>Игрок</th>'+fields.map(([,l])=>'<th>'+l+'</th>').join("")+'</tr></thead><tbody>'+group.map(p=>'<tr><td>'+displayVal(p.number)+' · '+esc(p.name)+'</td>'+fields.map(([k])=>'<td>'+displayVal(k==="toi"?Math.round(p.toi):k!=="gp"&&!p.gp?null:p[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ }).join("");
+}
+async function openClub(id){
+ const team=state.teams.get(id),s=state.stats.get(id),dialog=$("club-dialog"),version=++clubVersion;
+ if(!team||!s)return;
+ const active=()=>dialog.open&&version===clubVersion;
+ $("club-body").innerHTML='<button class="report-back" data-club-close>‹ К таблице</button><h2 id="club-name">'+teamLogo(team,true)+esc(team.name)+'</h2><p class="muted">'+(team.conference==="west"?"Запад":"Восток")+' · '+esc(s.rank)+' место · '+esc(CONFIG.SEASON)+'</p><div id="club-summary">'+clubSummary([],id,s)+'</div><p id="club-loading">Загружаем сезон…</p><h3 id="club-sample"></h3><div id="club-extra"></div><h3>Состав и статистика</h3><div class="roster-controls"><select id="roster-mode" aria-label="Состав"><option value="last">Последняя заявка</option><option value="all">Все за сезон</option></select><select id="roster-sort" aria-label="Сортировка">'+[["pts","Очки"],["gp","Игры"],["g","Голы"],["a","Передачи"],["shots","Броски"],["pim","Штраф"],["toi","Время на льду"],["name","Фамилия"]].map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("")+'</select></div><p id="squad-hint" class="muted"></p><div id="club-roster"></div>';
+ if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ while(state.historyLoading&&active())await new Promise(resolve=>setTimeout(resolve,200));
+ if(!active())return;
+ if(!state.historyRows||state.historyRows.filter(g=>g.home_team_id==id||g.away_team_id==id).length<s.played)await loadSeasonHistory(true);
+ if(!active())return;
+ const all=new Map(state.matches.filter(g=>g.status==="finished").map(g=>[Number(g.id),g]));
+ for(const m of state.historyRows||[])all.set(Number(m.id),m);
+ const games=[...all.values()].filter(g=>g.home_team_id==id||g.away_team_id==id).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
+ $("club-summary").innerHTML=clubSummary(games,id,s);
+ const draw=()=>drawSquad(games,id);
+ $("roster-sort").onchange=draw;$("roster-mode").onchange=draw;draw();
+ const todo=games.filter(g=>reportFor(g)?.game_state_key!=="finished");
+ for(let i=0;i<todo.length&&active();i+=5){
+  $("club-loading").textContent="Загружаем протоколы…";
+  try{await reports(todo.slice(i,i+5),true)}catch{}
+  if(active())draw();
+ }
+ if(active())$("club-loading").innerHTML=games.length<s.played||games.some(g=>!reportFor(g))?'Часть данных временно недоступна. <button data-club="'+id+'">Повторить</button>':"";
+}
 function scoreChanged(area, match, score) {
   if (!score || !match || !["live","finished"].includes(match.status)) return "";
   const key = area + ":" + match.id;
@@ -872,10 +1000,10 @@ function renderStandings() {
                 ${s.rank}
               </td>
               <td>
-                <div class="team-cell">
+                <button type="button" data-club="${Number(s.team_id)}" class="team-cell">
                   ${teamLogo(team, true)}
                   ${esc(team?.name)}
-                </div>
+                </button>
               </td>
               <td>${s.played}</td>
               <td class="win-text">${s.wins}</td>
@@ -1131,7 +1259,7 @@ async function renderLeaderboard() {
     if (!p) return '<div class="duel-player duel-empty">Ожидаем игрока</div>';
     const index = players.indexOf(p);
     return `<button type="button" data-player="${index}" class="duel-player ${p.user_id === userId ? "duel-own" : ""}" aria-label="Открыть профиль ${esc(p.username)}">
-      ${Number(p.total_points) === maxPoints ? `<span class="duel-crown ${leadersChanged ? "crown-arrive" : ""}" aria-label="Лидер">♛</span>` : '<span class="duel-crown" aria-hidden="true"></span>'}
+      ${Number(p.total_points) === maxPoints ? `<span class="duel-crown ${leadersChanged ? "crown-arrive" : ""}" aria-label="Лидер"><svg aria-hidden="true" viewBox="0 0 72 44"><path d="M7 33Q10 17 20 10Q33 0 52 6Q63 10 67 25L60 27Q57 18 49 18L55 32Z" fill="#df5261"/><path d="M9 31Q21 8 43 6Q31 13 28 29" fill="#f97979"/><path d="M47 15Q54 14 59 21L50 19Z" fill="#a73247"/><path d="M6 31Q28 23 54 30Q60 31 57 40Q55 43 49 41Q29 36 9 42Q1 43 3 35Z" fill="#f5fdff" stroke="#afd9ec"/><circle cx="64" cy="28" r="6.5" fill="#f6fdff"/><path d="M34 12v11m-5-8 10 5m-10 0 10-5" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg></span>` : '<span class="duel-crown" aria-hidden="true"></span>'}
       ${playerAvatar(p.username)}<strong class="duel-name">${esc(p.username)}${p.user_id === userId ? " (ты)" : ""}</strong>
       <span class="duel-points">${Number(p.total_points)}</span><small>очков</small>
       <span class="duel-details"><span>Прогнозы <b>${Number(p.played_predictions)}</b></span><span>Точные <b>${Number(p.exact_predictions)}</b></span></span>
@@ -1313,6 +1441,8 @@ document.addEventListener("click", async event => {
   if (!button) return;
 
   const data = button.dataset;
+  if(data.clubClose!==undefined){$("club-dialog").close();return}
+  if(data.club){openClub(Number(data.club));return}
   if (data.headToHead !== undefined) { showHeadToHead(Number(data.headToHead)); return; }
   if (data.closeHeadToHead !== undefined) { $("head-to-head-dialog").close(); return; }
   if (data.matchDetails !== undefined) { await showMatchDetails(Number(data.matchDetails)); return; }
