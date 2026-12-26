@@ -18,6 +18,10 @@ const state = {
   tab: "predictions",
   busy: false,
   rivalsVersion: 0,
+  historyRows: null,
+  historyLoading: false,
+  historyFailed: false,
+  collapsedRivals: new Set(),
   saving: new Set(),
   newPoints: new Set(),
   pointsLoadedFor: null
@@ -373,7 +377,8 @@ function syncCard(id, clearError = true) {
 
 function headToHead(match) {
   const pair = [Number(match.home_team_id), Number(match.away_team_id)].sort((x,y) => x-y).join(":");
-  return state.matches.filter(m => m.status === "finished" && m.home_score != null && m.away_score != null
+  const all = new Map((state.historyRows || []).concat(state.matches).map(m => [Number(m.id),m]));
+  return [...all.values()].filter(m => m.status === "finished" && m.home_score != null && m.away_score != null
     && Number(m.id) !== Number(match.id)
     && Date.parse(m.start_at) < Date.parse(match.start_at)
     && [Number(m.home_team_id), Number(m.away_team_id)].sort((x,y) => x-y).join(":") === pair)
@@ -384,7 +389,10 @@ function showHeadToHead(id) {
   const match = state.matches.find(m => Number(m.id) === id);
   if (!match) return;
   const games = headToHead(match);
-  if (!games.length) return;
+  if (!games.length) {
+    if (!state.historyRows) loadSeasonHistory(true);
+    return;
+  }
   const name = id => esc(state.teams.get(Number(id))?.name || "Команда");
   $("head-to-head-content").innerHTML = `<h2 id="head-to-head-title">Очные встречи</h2>
     <p class="muted">${name(match.home_team_id)} — ${name(match.away_team_id)} · сезон ${esc(CONFIG.SEASON)}</p>
@@ -417,7 +425,7 @@ function predictionCard(match) {
           ${scoreControl("home", draft.home, id, match.home_team_id)}
         </div>
 
-        <button type="button" class="head-to-head-button" data-head-to-head="${id}" ${headToHead(match).length ? 'aria-label="Показать очные встречи"' : 'disabled aria-label="Очных встреч в этом сезоне пока нет"'}>VS</button>
+        <button type="button" class="head-to-head-button" data-head-to-head="${id}" ${headToHead(match).length ? 'aria-label="Показать очные встречи"' : !state.historyRows ? (state.historyFailed ? 'aria-label="Повторить загрузку очных встреч"' : 'disabled aria-label="Загружаем историю встреч"') : 'disabled aria-label="Очных встреч в этом сезоне пока нет"'}>VS</button>
 
         <div>
           ${teamCard(match.away_team_id, true, match.home_team_id)}
@@ -486,6 +494,13 @@ function predictionRange(today) {
   };
 }
 
+document.addEventListener("toggle", event => {
+  const el = event.target;
+  if (!el.matches?.("[data-rival-fold]") || !el.isConnected) return;
+  const id = Number(el.dataset.rivalFold);
+  if (el.open) state.collapsedRivals.delete(id); else state.collapsedRivals.add(id);
+}, true);
+
 function renderPredictions() {
   const today = dateKey();
   const {min, max: maxDateKey} = predictionRange(today);
@@ -518,6 +533,30 @@ function renderPredictions() {
     closed.map(g => gameCard(g,true)).join("") ||
     empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
   updateOpponents();
+  loadSeasonHistory();
+}
+
+async function loadSeasonHistory(force = false) {
+  if (!state.db || state.historyLoading || (state.historyRows && !force) || (state.historyFailed && !force)) return;
+  state.historyLoading = true;
+  state.historyFailed = false;
+  try {
+    const {data,error} = await state.db.functions.invoke("khl-season-history", {body:{}});
+    if (error || !Array.isArray(data?.matches)) throw error || new Error("History unavailable");
+    state.historyRows = data.matches;
+  } catch {
+    state.historyFailed = true;
+  } finally {
+    state.historyLoading = false;
+    document.querySelectorAll("[data-head-to-head]").forEach(button => {
+      const m = state.matches.find(row => Number(row.id) === Number(button.dataset.headToHead));
+      if (!m) return;
+      const available = headToHead(m).length > 0;
+      button.disabled = !available && !state.historyFailed;
+      button.setAttribute("aria-label", available ? "Показать очные встречи" : state.historyFailed ? "Повторить загрузку очных встреч" : "Очных встреч в этом сезоне пока нет");
+      button.title = available ? "Очные встречи" : state.historyFailed ? "Не удалось загрузить историю. Нажми для повтора" : "Очных встреч в этом сезоне пока нет";
+    });
+  }
 }
 
 async function updateOpponents() {
@@ -537,6 +576,7 @@ async function updateOpponents() {
     for (const slot of slots) {
       const id = Number(slot.dataset.opponent), match = games.get(id);
       if (!match) continue;
+      if (slot.hasAttribute("data-closed")) { const summary = slot.parentElement.querySelector("summary"); if (summary && rivals.length === 1) summary.textContent = `Прогноз соперника · ${rivals[0].name}`; }
       slot.innerHTML = rivals.map(({name,picks}) => {
         const p = picks.get(id);
         if (slot.hasAttribute("data-closed")) return resultRows({...p,match},name);
@@ -867,7 +907,7 @@ function gameCard(g, compare = false) {
     <h3 class="game-clubs">${teamLogo(state.teams.get(Number(m.home_team_id)), true)}<span>${team(m.home_team_id)} — ${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</h3>
     ${compare === true ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
     ${resultRows(g)}
-    ${compare === true ? `<div data-closed data-opponent="${Number(m.id)}"></div>` : ""}
+    ${compare === true ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.collapsedRivals.has(Number(m.id)) ? "" : "open"}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
   </article>`;
 }
 
@@ -881,7 +921,7 @@ function resultRows(g, opponent = "") {
     ? (fresh ? score(m.live) : "—<small>Обновляем счёт</small>")
     : ["cancelled","postponed"].includes(m.status) ? "—" : "—<small>Матч не начался</small>";
   const points = g.points == null ? "—" : String(Number(g.points));
-  return `${opponent ? `<div class="comparison-rival">Прогноз соперника · ${esc(opponent)}</div>` : ""}    <div class="player-line result-line">
+  return `    <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="player-result">${ongoing ? "Текущий счёт" : "Результат"}<b>${missing ? "—" : result}</b></div>
       <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
