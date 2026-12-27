@@ -22,6 +22,7 @@ const state = {
   historyLoading: false,
   historyFailed: false,
   openRivals: new Set(),
+  picksRevision: 0,
   saving: new Set(),
   newPoints: new Set(),
   seenScores: new Map(),
@@ -202,13 +203,16 @@ async function loadUserData() {
     return;
   }
 
+  const revision = ++state.picksRevision;
   const predictions = await readAll(() => state.db.rpc("game_picks", {
     nick:state.user.username, player:userId
   }).order("match_id"));
-  if (state.user?.id !== userId) return;
+  if (state.user?.id !== userId || revision !== state.picksRevision) return;
   state.profile = state.user;
   for (const p of predictions) {
-    if (p.edited) state.drafts.delete(Number(p.match_id));
+    const id = Number(p.match_id);
+    const draft = state.drafts.get(id);
+    if (p.edited || (draft && !draft.home && !draft.away && !draft.method)) state.drafts.delete(id);
   }
   if (state.pointsLoadedFor === userId) {
     for (const p of predictions) {
@@ -222,6 +226,18 @@ async function loadUserData() {
   );
 }
 
+function recentScore(match, now = Date.now()) {
+  const age = now - Date.parse(match.live?.observed_at);
+  return match.status !== "finished" && age >= -60000 && age < 15 * 60000 ? match.live : null;
+}
+
+function syncWarning(matches, now = Date.now()) {
+  const delayed = matches.some(m => m.status === "live" &&
+    now - Date.parse(m.start_at) > 3 * 60000 &&
+    !(now - Date.parse(m.live?.observed_at) < 3 * 60000 && recentScore(m, now)));
+  return delayed ? "Обновление LIVE задерживается. Счёт может быть устаревшим." : "";
+}
+
 async function refresh() {
 
   if (!state.db || state.busy) return;
@@ -232,7 +248,7 @@ async function refresh() {
     await loadPublicData();
     await loadUserData();
     await renderCurrentTab();
-    notice("");
+    notice(syncWarning(state.matches));
   } catch (error) {
     notice("Ошибка загрузки: " + error.message, true);
   } finally {
@@ -663,6 +679,8 @@ async function savePrediction(id) {
     if (state.user?.id !== userId) return;
 
     state.drafts.delete(id);
+    // Ignore reads started before this save completed.
+    state.picksRevision++;
     state.predictions.set(id, result.data);
     if (state.tab === "predictions") {
       if (result.data.edited) renderPredictions();
@@ -782,10 +800,10 @@ async function showMatchDetails(id){
  async function update(){
   if(!current())return;
   const row=state.matches.find(x=>Number(x.id)===id)||m;
-  const final=row.status==="finished", live=row.live && Date.now()-Date.parse(row.live.observed_at)<900000?row.live:null;
+  const final=row.status==="finished", live=recentScore(row);
   const actual=final?row:live;
   const when=dateLabel(row.start_at)+" · "+timeLabel(row.start_at)+" МСК";
-  if(actual)$("game-score").textContent=actual.home_score+":"+actual.away_score;
+  $("game-score").textContent=actual ? actual.home_score+":"+actual.away_score : "";
   $("game-state").textContent=when+" · "+(final?RESULT_METHODS[row.finish_type]||"Завершён":live?gamePeriod(live.period):displayStatus(row));
   if(!final&&!live&&row.status!=="live"&&row.prediction_phase!=="closed"){ $("game-update").textContent=displayStatus(row);return; }
   $("game-update").textContent="Обновляем статистику…";
@@ -901,7 +919,7 @@ function animateOnce(element, className) {
 function scheduleCard(match) {
 
   const finished = match.status === "finished";
-  const live = !finished && match.live && Date.now() - Date.parse(match.live.observed_at) < 15 * 60000 ? match.live : null;
+  const live = recentScore(match);
   const score = finished ? `${match.home_score} : ${match.away_score}` : live ? `${live.home_score} : ${live.away_score}` : "— : —";
   const periods = {1:"1-й период",10:"Первый перерыв",2:"2-й период",20:"Второй перерыв",3:"3-й период",30:"Перерыв",4:"Овертайм",5:"Буллиты"};
   const liveStatus = live ? "LIVE · " + (periods[live.period] || "В процессе") : displayStatus(match);
@@ -1070,7 +1088,7 @@ function gameCard(g, compare = false) {
   const m = g.match;
   const player = g.username ? `<span class="game-player">${esc(g.username)}</span>` : "";
   const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
-  const live = ongoing && m.live && Date.now() - Date.parse(m.live.observed_at) < 15 * 60000 ? m.live : null;
+  const live = ongoing ? recentScore(m) : null;
   const actual = m.status === "finished" ? m : live;
   const score = actual && actual.home_score != null && actual.away_score != null
     ? `${esc(actual.home_score)}:${esc(actual.away_score)}` : "—:—";
@@ -1388,6 +1406,7 @@ async function applySession(session) {
     ownView = null;
     $("profile-content").innerHTML = "";
     $("prediction-list").innerHTML = "";
+    state.picksRevision++;
     state.drafts.clear();
     state.predictions.clear();
     state.newPoints.clear();

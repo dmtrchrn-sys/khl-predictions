@@ -1463,3 +1463,6 @@ dialog .report-back{background:#1c374f;text-align:left;border-radius:15px}
 #game-report .stat-clubs b:first-child{text-align:left}
 #game-report .stat-clubs b:last-child{text-align:right}
 @media(max-width:365px){#game-report .period-grid th:first-child{font-size:11px;padding-left:6px;letter-spacing:-.25px}}
+
+.header .brand h1 { font-size:clamp(20px,5.6vw,32px); letter-spacing:clamp(.06em,.8vw,.14em); font-weight:800; line-height:1.12; text-wrap:balance; }
+.header-subtitle { letter-spacing:.2em; }

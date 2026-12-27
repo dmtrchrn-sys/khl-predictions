@@ -51,3 +51,35 @@ const next = {id:2,home_team_id:1,away_team_id:7,start_at:'2026-12-28'};
 assert.equal(context.headToHead(next).length, 1);
 assert.equal(context.headToHead({...next,away_team_id:2}).length, 0);
 console.log('OK: HTML, manifest, Moscow time, phases, edits, reasons, head-to-head');
+
+const icon = html.match(/rel="apple-touch-icon"[^>]+href="([^"]+)"/)[1];
+const png = fs.readFileSync(path.join(root, icon));
+assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180,180]);
+const minute = 60000;
+const live = {status:'live',start_at:new Date(0),live:{observed_at:new Date(minute)}};
+assert.equal(context.syncWarning([live], 3.5*minute), '');
+assert.ok(context.syncWarning([live], 4*minute));
+assert.equal(context.recentScore(live, 16*minute), null);
+assert.equal(context.syncWarning([{...live,status:'finished'}], 20*minute), '');
+
+// Complete a pending refresh after a successful save.
+run(`(async () => {
+  state.user = state.profile = {id:42,username:'Test'};
+  state.tab = 'schedule';
+  state.matches = [{id:8,status:'scheduled',start_at:new Date(Date.now()+60000)}];
+  state.drafts.set(8,{home:3,away:2,method:'reg'});
+  let finish;
+  state.db = {rpc(name) {
+    if (name === 'game_save') return {data:{match_id:8,home_score:3,away_score:2,finish_type:'reg'}};
+    return {order:()=>({range:()=>new Promise(resolve=>{finish=resolve})})};
+  }};
+  syncCard = () => {};
+  const pending = loadUserData();
+  await savePrediction(8);
+  finish({data:[]});
+  await pending;
+  return state.predictions.get(8)?.home_score;
+})()`).then(score => assert.equal(score, 3)).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

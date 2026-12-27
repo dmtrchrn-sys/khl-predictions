@@ -26,7 +26,8 @@ def local_only(route):
         route.abort()
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+    browser = (p.webkit.launch() if os.getenv("KHL_WEBKIT") else
+               p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")))
     page = browser.new_page(reduced_motion="reduce", service_workers="block")
     page.route("**/*", local_only)
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -54,8 +55,10 @@ with sync_playwright() as p:
         ({user_id:i+1,username,played_predictions:1,total_points:7-i,exact_predictions:0}));
       state.db = {rpc:()=>({order:()=>({range:async()=>({data:[],error:null})})})};
     }""")
+    assert not page.locator("header img").count()
     for width in [320, 375, 390, 430, 1366]:
         page.set_viewport_size({"width": width, "height": 820})
+        assert page.locator("header h1").evaluate("el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().width <= innerWidth")
         for tab in ["schedule", "standings", "leaderboard", "profile", "predictions"]:
             page.locator(f'button[data-tab="{tab}"]').click(timeout=3000)
             page.locator(f"#{tab}").wait_for(state="visible", timeout=3000)
