@@ -83,3 +83,16 @@ run(`(async () => {
   console.error(error);
   process.exitCode = 1;
 });
+
+assert.match(context.deadlineLabel({prediction_phase:"break"}), /перерыв/);
+assert.match(context.deadlineLabel({prediction_phase:"first"}), /1-й период/);
+assert.match(context.deadlineLabel({start_at:new Date(60000)},0), /1 мин/);
+const history = [1,2,3,4].map(id=>({id,status:'finished',start_at:'2026-12-0'+id+'T18:00:00Z',home_score:3,away_score:2}));
+const sample = [10,7,0,8].map((points,i)=>({match_id:i+1,home_score:i===2?1:3,away_score:2,points}));
+run('state.matches = '+JSON.stringify(history));
+const stats = context.records([...sample].reverse());
+assert.deepEqual([stats.streak,stats.best,stats.perfect],[1,2,1]);
+const duel = context.dailyDuel(sample,[{match_id:1,points:10},{match_id:3,points:10}]);
+assert.deepEqual(Array.from(duel,d=>d.gap),[0,7,-3,5]);
+assert.equal(duel[1].b,null);
+assert.equal(duel[2].a,0);

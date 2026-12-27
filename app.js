@@ -462,7 +462,7 @@ function predictionCard(match) {
         `).join("")}
       </div>
 
-      <div class="muted" style="text-align:center;font-size:13px">Приём до начала 2-го периода</div>
+      <div class="muted deadline ${match.prediction_phase === "break" ? "last-call" : ""}" data-deadline="${id}">${deadlineLabel(match)}</div>
       <button class="primary save-button"
               data-save="${id}"
               ${mode === "busy" || mode === "saved" ? "disabled" : ""}>${title}</button>
@@ -472,6 +472,139 @@ function predictionCard(match) {
     <div data-opponent="${id}" class="opponent-strip"></div>
     </article>
   `;
+}
+
+// Exact closing time depends on the live feed, including stoppages.
+function deadlineLabel(m, now = Date.now()) {
+  if (m.prediction_phase === "break") return "Первый перерыв · последняя возможность до 2-го периода";
+  if (m.prediction_phase === "first") return "Идёт 1-й период · приём до начала 2-го";
+  const minutes = Math.ceil((Date.parse(m.start_at) - now) / 60000);
+  if (minutes <= 0 || m.status === "live") return "Ждём данные о периоде · приём до начала 2-го";
+  const time = minutes >= 1440 ? Math.floor(minutes/1440)+" д "+Math.floor(minutes%1440/60)+" ч"
+    : (minutes >= 60 ? Math.floor(minutes/60)+" ч " : "") + minutes%60+" мин";
+  return "До матча " + time + " · приём до 2-го периода";
+}
+
+function nextMissing() {
+  const limit = Date.now() + CONFIG.PREDICTION_DAYS * 86400000;
+  const open = state.matches.filter(m => canPredict(m) && Date.parse(m.start_at)<=limit &&
+    !state.predictions.has(Number(m.id)));
+  return open.find(m => dateKey(m.start_at) === state.predictionDate) || open[0];
+}
+
+function updateShortcut() {
+  const button = $("next-missing");
+  const m = state.user && nextMissing();
+  button.hidden = !m;
+  if (!m) return;
+  const day = dateKey(m.start_at);
+  button.textContent = "Без прогноза · " + (day === state.predictionDate ? "" : day.slice(5).split("-").reverse().join(".")+" · ") + timeLabel(m.start_at) + " →";
+  button.onclick = () => {
+    const target = nextMissing();
+    if (!target) return updateShortcut();
+    state.predictionDate = dateKey(target.start_at);
+    renderPredictions();
+    const card = $("match-"+Number(target.id));
+    if (!card) return;
+    card.tabIndex = -1;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:"center"});
+  };
+}
+
+function records(rows) {
+  const picks = new Map(rows.map(r => [Number(r.match_id),r]));
+  let streak = 0, best = 0, perfect = 0, peak = 0;
+  const games = state.matches.filter(m => m.status === "finished").sort((a,b) =>
+    Date.parse(a.start_at)-Date.parse(b.start_at) || Number(a.id)-Number(b.id));
+  for (const m of games) {
+    const p = picks.get(Number(m.id));
+    if (p?.points == null || m.home_score == null || m.away_score == null) continue;
+    streak = Math.sign(p.home_score-p.away_score) === Math.sign(m.home_score-m.away_score) ? streak+1 : 0;
+    best = Math.max(best,streak);
+    if (Number(p.points) === 10) perfect++;
+    peak = Math.max(peak,Number(p.points));
+  }
+  return {streak,best,perfect,peak};
+}
+
+function milestones(r) {
+  const badges = [r.peak >= 8 && "Точный счёт", r.perfect && "Идеальный прогноз",
+    r.best >= 3 && "Три подряд", r.best >= 5 && "Пять подряд"].filter(Boolean);
+  return `<h3>Серии и рекорды</h3><div class="profile-analysis-rates">
+    <div><b>${r.streak}</b><span>Победителей подряд</span></div>
+    <div><b>${r.best}</b><span>Лучшая серия</span></div>
+    <div><b>${r.perfect}</b><span>Прогнозов на 10 очков</span></div></div>
+    <p class="muted">Серия учитывает рассчитанные прогнозы по времени начала матчей.</p>
+    <div class="badges">${badges.map(b=>'<span>✦ '+b+'</span>').join("") || "Первая цель — угадать точный счёт"}</div>`;
+}
+
+function dailyDuel(first, second) {
+  const days = new Map();
+  const matches = new Map(state.matches.map(m=>[Number(m.id),m]));
+  [first,second].forEach((rows,i)=>{
+    for (const p of rows) {
+      const m = matches.get(Number(p.match_id));
+      if (m?.status !== "finished" || p.points == null) continue;
+      const key = dateKey(m.start_at);
+      if (!days.has(key)) days.set(key,[null,null]);
+      const score = days.get(key);
+      score[i] = (score[i] ?? 0) + Number(p.points);
+    }
+  });
+  let gap = 0;
+  return [...days.keys()].sort().map(day=>{
+    const [a,b] = days.get(day);
+    gap += (a ?? 0) - (b ?? 0);
+    return {day,a,b,gap};
+  });
+}
+
+let duelDate = null;
+async function showDuel(panel, pair, version) {
+  const user = state.user;
+  const valid = () => boardVersion === version && state.user === user && panel.isConnected && !playerView;
+  try {
+    const rows = await Promise.all(pair.map(p => p.user_id === user.id ? [...state.predictions.values()]
+      : readAll(()=>state.db.rpc("game_picks",{nick:user.username,player:p.user_id}).order("match_id"))));
+    if (!valid()) return;
+    const days = dailyDuel(...rows);
+    if (!days.length) {panel.textContent = "Сравнение появится после первого расчёта."; return;}
+    const names = pair.map(p=>esc(p.username));
+    const max = Math.max(1,...days.map(d=>Math.abs(d.gap)));
+    const x = i=> days.length === 1 ? 150 : 8+284*i/(days.length-1);
+    const y = d=> 48-39*d.gap/max;
+    const line = days.map((d,i)=>x(i)+","+y(d)).join(" ");
+    const date = day=>day.split("-").reverse().join(".");
+    function draw(i) {
+      const d = days[i];
+      const delta = (d.a ?? 0)-(d.b ?? 0);
+      const lead = d.gap ? names[d.gap>0?0:1]+" впереди на "+Math.abs(d.gap) : "Общий счёт равный";
+      panel.innerHTML = `<h3>Очки за игровой день</h3>
+        <div class="duel-day"><button aria-label="Предыдущий игровой день" ${i===0?"disabled":""}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <strong>${date(d.day)}</strong><button aria-label="Следующий игровой день" ${i===days.length-1?"disabled":""}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        <div class="duel-numbers"><span>${names[0]}</span><b>${d.a??"—"} : ${d.b??"—"}</b><span>${names[1]}</span></div>
+        <p>${delta ? names[delta>0?0:1]+" +"+Math.abs(delta)+" за день" : "За день поровну"}</p>
+        <h3>Разница по дням</h3>
+        <small>Выше нуля — ${names[0]}, ниже — ${names[1]}</small>
+        <svg viewBox="0 0 300 96" role="img" aria-label="Разница очков за сезон. На выбранную дату: ${lead}">
+          <path d="M4 48H296" stroke="#a2bfd4" stroke-dasharray="4 4"/>
+          <polyline points="${line}" fill="none" stroke="#62ebdf" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="${x(i)}" cy="${y(d)}" r="5" fill="#ffda95"/>
+        </svg>
+        <div class="axis"><small>${date(days[0].day)}</small><small>${date(days.at(-1).day)}</small></div>
+        <p>На ${date(d.day)} · ${lead}</p><small>Только рассчитанные прогнозы. Прочерк означает, что расчётов нет.</small>`;
+      panel.querySelectorAll("button").forEach((button,k)=>button.onclick=()=>{
+        const next=i+(k?1:-1);
+        duelDate=next===days.length-1?null:days[next].day;
+        draw(next);
+        const buttons = panel.querySelectorAll("button");
+        (buttons[k].disabled ? buttons[1-k] : buttons[k]).focus({preventScroll:true});
+      });
+    }
+    const index=days.findIndex(d=>d.day===duelDate);
+    draw(index<0?days.length-1:index);
+  } catch { if(valid()) panel.textContent="Сравнение временно недоступно."; }
 }
 
 function availableMatches(selectedDate) {
@@ -486,6 +619,7 @@ function availableMatches(selectedDate) {
 }
 
 function showPredictionCount(matches) {
+  updateShortcut();
   const count = matches.length;
   const saved = matches.filter(m => state.predictions.has(Number(m.id))).length;
   const progress = $("day-progress");
@@ -1153,7 +1287,7 @@ function personalPredictionStats(rows) {
   const averageDay = dayEntries.length ? (dayEntries.reduce((sum, [,points]) => sum + points, 0) / dayEntries.length).toLocaleString("ru-RU",{maximumFractionDigits:1}) : "—";
   const bestDay = dayEntries[0];
   const bestDate = bestDay ? bestDay[0].split("-").reverse().join(".") : "";
-  return {total,winners:percentage(winners),averageDay,bestDay:bestDay ? bestDay[1] : "—",bestDate,best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
+  return {records:records(rows),total,winners:percentage(winners),averageDay,bestDay:bestDay ? bestDay[1] : "—",bestDate,best:top(ranked.slice(0,3)),worst:top(worst.slice(0,3))};
 }
 
 function playerAvatar(username) {
@@ -1184,6 +1318,7 @@ function drawPlayer(v = playerView) {
         <div><b>${v.personal.averageDay}</b><span>Очков в день в среднем</span></div>
         <div><b>${v.personal.bestDay}</b><span>Лучший день${v.personal.bestDate ? " · " + v.personal.bestDate : ""}</span></div>
       </div>
+      ${milestones(v.personal.records)}
       <div class="profile-team-stat team-best"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
@@ -1191,9 +1326,7 @@ function drawPlayer(v = playerView) {
     </article>
     ${v.own ? '<button data-logout>Выйти из аккаунта</button>' : ""}
   `;
-  if (v.own) {
-    for (const game of games) state.newPoints.delete(Number(game.match_id));
-  }
+
 }
 
 async function loadPlayer(v, version) {
@@ -1304,6 +1437,13 @@ async function renderLeaderboard() {
   };
   const extras = players.filter(p => p !== left && p !== right);
   element.innerHTML = `<div class="duel-card card"><div class="duel-sides">${side(left)}<span class="duel-versus">VS</span>${side(right)}</div></div>${extras.length ? '<h3>Другие игроки</h3><div class="duel-extra">'+extras.map(side).join("")+'</div>' : ""}`;
+  if (right) {
+    const panel = document.createElement("section");
+    panel.className = "card duel-history";
+    panel.textContent = "Сравниваем результаты…";
+    element.append(panel);
+    showDuel(panel, [left,right], version);
+  }
   element.querySelectorAll("[data-player]").forEach(button => {
     button.onclick = () => {
       const index = Number(button.dataset.player);
@@ -1409,6 +1549,7 @@ async function applySession(session) {
     state.picksRevision++;
     state.drafts.clear();
     state.predictions.clear();
+    duelDate = null;
     state.newPoints.clear();
     state.pointsLoadedFor = null;
     state.rivalsVersion++;
@@ -1637,6 +1778,13 @@ async function init() {
   await refresh();
   updateAccountButton();
 
+  setInterval(() => {
+    if (document.hidden || state.tab !== "predictions") return;
+    for (const el of document.querySelectorAll("[data-deadline]")) {
+      const match = state.matches.find(m=>Number(m.id)===Number(el.dataset.deadline));
+      if (match) el.textContent = deadlineLabel(match);
+    }
+  }, 10000);
   setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
   setInterval(() => {
     if (!document.hidden && (state.matches.some(m => m.status === "live" || m.status !== "finished" &&

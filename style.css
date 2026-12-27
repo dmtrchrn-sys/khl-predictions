@@ -1510,3 +1510,32 @@ dialog .report-back::before, [data-back-board]::before {
   .holiday-flakes span:nth-child(5),.holiday-flakes span:nth-child(6) {display:none}
   #schedule .schedule-filter-controls label::after {top:50%;transform:translateY(-65%) rotate(45deg)}
 }
+
+#next-missing {display:block;margin:0 auto 14px;padding:9px 18px;color:#99fff0;background:#163d50;border:1px solid #77dfd959;border-radius:22px}
+#next-missing[hidden]{display:none}
+.deadline {text-align:center;font-size:13px;line-height:1.4;text-wrap:balance}
+.deadline.last-call {color:#ffda95;font-weight:700}
+.pick:focus {outline:2px solid #77eadc;outline-offset:2px}
+.duel-history {margin-top:14px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.duel-history h3 {font-size:16px;margin:4px 0 10px}
+.duel-history small,.axis {color:#b6cada;line-height:1.4}
+.duel-history svg {display:block;width:100%;max-height:165px;margin:auto}
+.duel-day,.axis {display:flex;justify-content:space-between;align-items:center}
+.duel-day button {width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;font:24px/1 Arial}
+.duel-numbers {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:12px}
+.duel-numbers b {color:#85f6e7;font-size:22px}
+.duel-history p {font-size:14px;margin:10px 0 16px}
+.badges {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:13px}
+.badges span {border-radius:14px;padding:6px 10px;color:#ffe1a4;background:#ffd47a15}
+@media(prefers-reduced-motion:no-preference){
+  .points-awarded {animation:none}
+  .points-awarded .result-line:first-of-type strong,.points-awarded .comparison-owner + .result-line strong {animation:points-award 1s ease-out}
+  .points-awarded .result-points--win {animation:award-glow 1.4s ease-out}
+  @keyframes award-glow {35% {box-shadow:0 0 18px #51ffb46b}}
+}
+
+.duel-day button svg {width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+
+.profile-analysis-rates + h3 {margin-top:18px}
+.profile-analysis-rates + p {margin:8px 0 12px}
+.duel-history > svg,.duel-history .axis {max-width:500px;margin-inline:auto}

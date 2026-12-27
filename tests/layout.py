@@ -75,5 +75,30 @@ with sync_playwright() as p:
                 page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
         assert page.locator(".result-card").count() and page.locator(".pick").count()
         print(width, "OK")
+    # Exercise cross-day navigation with real controls and synthetic RPC results.
+    page.set_viewport_size({"width":375,"height":812})
+    page.evaluate("""() => {
+      const day = state.predictionDate;
+      const game = state.matches[0];
+      for (let i=1;i<=4;i++) {
+        state.matches.unshift({...game,id:10+i,start_at:dayOffset(day,-i)+'T12:00:00Z'});
+        state.predictions.set(10+i,{match_id:10+i,home_score:2,away_score:1,points:10,finish_type:'reg'});
+      }
+      state.db.rpc = () => ({order:()=>({range:async()=>({data:[{match_id:1,points:0},{match_id:12,points:8}],error:null})})});
+      state.predictionDate = dayOffset(day,-1);
+      renderPredictions();
+    }""")
+    page.locator("#next-missing").click(timeout=3000)
+    assert page.evaluate("document.activeElement.id") == "match-2"
+    page.locator('button[data-tab="leaderboard"]').click()
+    page.locator('.duel-numbers').wait_for(timeout=3000)
+    assert page.locator('.duel-numbers b').inner_text() == "7 : 0"
+    page.locator('.duel-day button').first.click()
+    assert page.locator('.duel-numbers b').inner_text() == "10 : —"
+    assert page.locator('.duel-history polyline').get_attribute('points').count(' ') == 4
+    if shots:
+        page.locator('.duel-history').screenshot(path=str(Path(shots) / "days.png"))
+    page.locator('button[data-tab="profile"]').click()
+    page.get_by_text("Пять подряд",exact=False).wait_for(timeout=3000)
     browser.close()
 assert not errors, errors
