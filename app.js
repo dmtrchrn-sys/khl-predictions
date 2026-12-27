@@ -370,7 +370,7 @@ function saveState(id) {
   const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === pickMethod(p.finish_type);
   if (state.saving.has(id)) return ["busy", "Сохраняем…", "Отправка"];
   if (p?.edited) return ["saved","✓ Правка использована","✓ Сохранено"];
-  if (unchanged) return ["saved", "✓ Осталась 1 правка", "✓ Сохранено"];
+  if (unchanged) return ["saved", "Осталась 1 правка", "✓ Сохранено"];
   if (p) return ["edited", "Использовать правку", "Есть изменения"];
   return ["new", "Сохранить прогноз", d.home || d.away || d.method ? "Черновик" : "Нет прогноза"];
 }
