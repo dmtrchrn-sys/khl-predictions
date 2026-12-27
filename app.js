@@ -1362,7 +1362,7 @@ function playerAvatar(username) {
     <svg viewBox="0 0 64 64" fill="currentColor">
       ${portrait}
       <path d="M12 54Q14 44 26 41Q32 47 38 41Q50 44 52 54Q32 69 12 54Z" opacity=".88"/>
-      <path d="M15 52Q18 45 25 44M21 8Q34 2 46 10" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+      <path d="M15 52Q18 45 25 44" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
     </svg>
   </span>`;
 }
