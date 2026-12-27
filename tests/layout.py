@@ -19,7 +19,7 @@ errors = []
 
 def local_only(route):
     url = route.request.url
-    if url == "https://offline.invalid/frost21.svg?v=2" or re.fullmatch(r"https://offline\.invalid/(icon-180|clubs/[0-9]+)\.png", url):
+    if url == "https://offline.invalid/frost21.svg?v=3" or re.fullmatch(r"https://offline\.invalid/(icon-180|clubs/[0-9]+)\.png", url):
         route.fulfill(path=root / url.split("/", 3)[3].split("?")[0])
     else:
         errors.append("Unexpected request to " + url.split("/")[2])
