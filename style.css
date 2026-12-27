@@ -917,7 +917,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .player-line .player-prediction b { color:#80eee4; }
 .player-line .player-result b { color:#e0e9ff; }
 
-.profile-analysis h3 { margin:0 0 12px; }
+.profile-analysis {margin-top:20px}
+.profile-analysis h3 {font-size:16px;margin:0 0 12px}
 .profile-analysis-rates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .profile-analysis-rates div {background:rgba(77,224,214,.09);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;}
 .profile-analysis-rates b {font-size:22px;color:#80eee4;}
@@ -1179,7 +1180,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .player-panel .player-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
 .profile-analysis-rates {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.profile-analysis-rates div {min-width:0;padding:10px 8px;text-align:center;align-items:center;justify-content:center}
+.profile-analysis-rates > div {
+  min-width:0;
+  padding:10px 8px;
+  text-align:center;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(173,220,246,.18);
+  border-radius:14px;
+}
+.profile-analysis-rates + .profile-team-stat {border-top:0;padding-top:16px}
 .profile-analysis-rates b {font-size:clamp(17px,4.3vw,22px)}
 .profile-analysis-rates span {font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 
@@ -1329,7 +1339,7 @@ dialog small,dialog .muted,#club-loading{color:#a8c2d3;font-size:13px;line-heigh
  #prediction-list .result-card .result-match-score{font-size:24px;letter-spacing:-.04em}
  #prediction-list .result-team{flex-direction:column;text-align:center;gap:6px}
  #prediction-list .result-team:last-child{flex-direction:column-reverse}
- .duel-player,.duel-player.duel-own,.profile-analysis-rates div,.club-grid div,.head-to-head-game{border-radius:17px;background-color:#9ad6ff0e;background-image:none;box-shadow:inset 0 1px #fff1}
+ .duel-player,.duel-player.duel-own,.club-grid div,.head-to-head-game{border-radius:17px;background-color:#9ad6ff0e;background-image:none;box-shadow:inset 0 1px #fff1}
  .duel-player.duel-own{background:var(--tint)}
  #schedule .schedule-controls{padding:10px}
  #schedule select,#schedule input,.roster-controls select{color-scheme:dark}
@@ -1421,7 +1431,7 @@ dialog .report-back{background:#1c374f;text-align:left;border-radius:15px}
 #club-dialog #club-loading button{border-radius:15px;background:var(--control-bg);border:var(--control-border);min-height:44px}
 @media(max-width:760px){
  [data-logout],[data-back-board],[data-login]{width:100%}
- .profile-analysis-rates div{justify-content:flex-start;padding:10px 4px}
+ .profile-analysis-rates > div{justify-content:flex-start;padding:10px 4px;background:#9ad6ff0e}
  .profile-analysis-rates span{letter-spacing:-.2px;text-wrap:balance}
 }
 @media(max-width:365px){

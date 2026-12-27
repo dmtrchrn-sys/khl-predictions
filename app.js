@@ -1177,8 +1177,7 @@ function drawPlayer(v = playerView) {
       <div class="profile-identity">${playerAvatar(p.username)}<h3>${esc(p.username)}</h3></div>
       <div class="player-metrics">${stats.map(([label,value]) =>
         `<div><b>${value}</b><span class="muted">${label}</span></div>`).join("")}</div>
-    </article>
-    ${v.personal ? `<article class="card profile-analysis">
+    ${v.personal ? `<section class="profile-analysis">
       <h3>Точность прогнозов</h3>
       <div class="profile-analysis-rates">
         <div><b>${v.personal.winners}</b><span>Угадано победителей</span></div>
@@ -1188,7 +1187,8 @@ function drawPlayer(v = playerView) {
       <div class="profile-team-stat team-best"><span>Топ-3 удачных команд</span>${v.personal.best}</div>
       <div class="profile-team-stat team-worst"><span>Топ-3 неудачных команд</span>${v.personal.worst}</div>
       <p class="muted">Команды сравниваются по среднему числу очков за прогноз. В расчёте учитывается каждый завершённый матч.</p>
-    </article>` : ""}
+    </section>` : ""}
+    </article>
     ${v.own ? '<button data-logout>Выйти из аккаунта</button>' : ""}
   `;
   if (v.own) {
