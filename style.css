@@ -1492,7 +1492,7 @@ dialog .report-back{background:#1c374f;text-align:left;border-radius:15px}
 .holiday-garland {background:radial-gradient(circle at 8% 12px,#9be8df 0 1px,transparent 2px),radial-gradient(circle at 92% 12px,#f7c988 0 1px,transparent 2px)}
 
 .prediction-date-row button svg,#schedule .schedule-arrow svg {display:block; margin:0; width:22px;height:22px}
-.holiday-flakes::before,.holiday-flakes::after {content:"";position:absolute;bottom:0;left:0;width:min(19%,120px);height:37px;background:url("frost21.svg") left bottom/contain no-repeat;opacity:.75}
+.holiday-flakes::before,.holiday-flakes::after {content:"";position:absolute;bottom:0;left:0;width:min(23%,135px);height:40px;background:url("frost21.svg?v=2") left bottom/contain no-repeat;opacity:.98}
 .holiday-flakes::after {left:auto;right:0;transform:scaleX(-1)}
 
 dialog .report-back, [data-back-board] {
