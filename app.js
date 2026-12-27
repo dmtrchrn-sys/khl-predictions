@@ -794,7 +794,7 @@ async function showMatchDetails(id){
  const m=state.matches.find(m=>Number(m.id)===id); if(!m)return;
  clearTimeout(reportTimer);
  const title=[m.home_team_id,m.away_team_id].map(id=>esc(state.teams.get(Number(id))?.name)).join(" — ");
- content.innerHTML='<button class="report-back" data-close-match-details>‹ К матчам</button><h2 id="match-details-title">'+title+'</h2><div class="match-detail-score" id="game-score"></div><div class="muted" id="game-state"></div><div id="game-report"></div><small id="game-update"></small>';
+ content.innerHTML='<button class="report-back" data-close-match-details>К матчам</button><h2 id="match-details-title">'+title+'</h2><div class="match-detail-score" id="game-score"></div><div class="muted" id="game-state"></div><div id="game-report"></div><small id="game-update"></small>';
  dialog.showModal();dialog.scrollTop=0;
  const current=()=>request===matchDetailsRequest&&dialog.open;
  async function update(){
@@ -880,7 +880,7 @@ async function openClub(id){
  const team=state.teams.get(id),s=state.stats.get(id),dialog=$("club-dialog"),version=++clubVersion;
  if(!team||!s)return;
  const active=()=>dialog.open&&version===clubVersion;
- $("club-body").innerHTML='<button class="report-back" data-club-close>‹ К таблице</button><h2 id="club-name">'+teamLogo(team,true)+esc(team.name)+'</h2><p class="muted">'+(team.conference==="west"?"Запад":"Восток")+' · '+esc(s.rank)+' место · '+esc(CONFIG.SEASON)+'</p><div id="club-summary">'+clubSummary([],id,s)+'</div><p id="club-loading">Загружаем сезон…</p><h3 id="club-sample"></h3><div id="club-extra"></div><h3>Состав и статистика</h3><div class="roster-controls"><select id="roster-mode" aria-label="Состав"><option value="last">Последняя заявка</option><option value="all">Все за сезон</option></select><select id="roster-sort" aria-label="Сортировка">'+[["pts","Очки"],["gp","Игры"],["g","Голы"],["a","Передачи"],["shots","Броски"],["pim","Штраф"],["toi","Время на льду"],["name","Фамилия"]].map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("")+'</select></div><p id="squad-hint" class="muted"></p><div id="club-roster"></div>';
+ $("club-body").innerHTML='<button class="report-back" data-club-close>К таблице</button><h2 id="club-name">'+teamLogo(team,true)+esc(team.name)+'</h2><p class="muted">'+(team.conference==="west"?"Запад":"Восток")+' · '+esc(s.rank)+' место · '+esc(CONFIG.SEASON)+'</p><div id="club-summary">'+clubSummary([],id,s)+'</div><p id="club-loading">Загружаем сезон…</p><h3 id="club-sample"></h3><div id="club-extra"></div><h3>Состав и статистика</h3><div class="roster-controls"><select id="roster-mode" aria-label="Состав"><option value="last">Последняя заявка</option><option value="all">Все за сезон</option></select><select id="roster-sort" aria-label="Сортировка">'+[["pts","Очки"],["gp","Игры"],["g","Голы"],["a","Передачи"],["shots","Броски"],["pim","Штраф"],["toi","Время на льду"],["name","Фамилия"]].map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join("")+'</select></div><p id="squad-hint" class="muted"></p><div id="club-roster"></div>';
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  while(state.historyLoading&&active())await new Promise(resolve=>setTimeout(resolve,200));
  if(!active())return;
@@ -1171,7 +1171,7 @@ function drawPlayer(v = playerView) {
     ["Место", v.rank], ["Очки", Number(p.total_points)], ["Прогнозов", played]
   ];
   $(v.own ? "profile-content" : "leaderboard-table").innerHTML = `
-    ${v.own ? "" : '<button data-back-board>← К битве</button>'}
+    ${v.own ? "" : '<button data-back-board>К битве</button>'}
     <article class="player-panel card">
       <div class="muted">КХЛ · Сезон ${esc(CONFIG.SEASON)}</div>
       <div class="profile-identity">${playerAvatar(p.username)}<h3>${esc(p.username)}</h3></div>

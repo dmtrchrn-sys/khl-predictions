@@ -718,7 +718,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #prediction-day-label { color:var(--accent); margin:0; font-weight:600; }
 #prediction-today { margin:0 0 0 14px; }
 #prediction-prev,#prediction-next,#prev-day,#next-day,.player-dates button {
-  width:46px; height:46px; font:32px/1 Arial,sans-serif; padding:0 0 4px;
+  width:44px; height:44px; padding:0;
 }
 .day-summary { width:30%; text-align:left; margin-left:auto; }
 #prediction-count { margin:0; font-weight:600; font-size:14px; color:#d3e3f6; }
@@ -927,7 +927,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .profile-team-stat {display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1);}
 .profile-team-stat strong {font-size:14px;}
 
-.logo-slot[style*="--club-color"] { box-shadow: inset 0 -3px 0 var(--club-color), 0 2px 9px color-mix(in srgb, var(--club-color) 35%, transparent); }
+.logo-slot[style*="--club-color"] { box-shadow: 0 0 8px color-mix(in srgb, var(--club-color) 42%, transparent), 0 3px 19px 2px color-mix(in srgb, var(--club-color) 28%, transparent); }
 .points-awarded { animation: points-award 1.2s ease-out both; }
 @keyframes points-award { 0% { transform:scale(.75); opacity:.4; } 45% { transform:scale(1.2); color:#fff4ac; } 100% { transform:scale(1); opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .points-awarded { animation:none; } }
@@ -1202,9 +1202,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .holiday-garland span {position:relative;top:4px;width:5px;height:7px;border-radius:50%;background:#9be8df;box-shadow:0 0 8px rgba(120,231,219,.75)}
 .holiday-garland span:nth-child(3n+2) {background:#f7c988;box-shadow:0 0 8px rgba(247,201,136,.7)}
 .holiday-garland span:nth-child(3n) {background:#ef8991;box-shadow:0 0 8px rgba(239,137,145,.65)}
-.holiday-flakes {position:absolute;inset:0;pointer-events:none;color:#d6f5ef;opacity:.6}
+.holiday-flakes {position:absolute;inset:calc(env(safe-area-inset-top,0px) + 20px) 0 0;pointer-events:none;color:#d6f5ef;opacity:.6}
 .holiday-flakes span {position:absolute;font-size:20px;line-height:1}
-.holiday-flakes span:nth-child(1) {left:5%;top:38%}
+.holiday-flakes span:nth-child(1) {left:4%;top:22%;font-size:12px}
 .holiday-flakes span:nth-child(2) {left:19%;bottom:14%;font-size:13px}
 .holiday-flakes span:nth-child(3) {right:5%;bottom:16%;font-size:15px}
 .holiday-flakes span:nth-child(4) {right:20%;top:34%;font-size:17px}
@@ -1488,5 +1488,25 @@ dialog .report-back{background:#1c374f;text-align:left;border-radius:15px}
   #schedule .schedule-controls label>span {left:8px;top:5px}
 }
 .holiday-flakes span:nth-child(5) {left:11%;bottom:12%;font-size:10px;opacity:.7}
-.holiday-flakes span:nth-child(6) {right:11%;top:24%;font-size:11px;opacity:.7}
+.holiday-flakes span:nth-child(6) {right:10%;bottom:10%;font-size:11px;opacity:.7}
 .holiday-garland {background:radial-gradient(circle at 8% 12px,#9be8df 0 1px,transparent 2px),radial-gradient(circle at 92% 12px,#f7c988 0 1px,transparent 2px)}
+
+.prediction-date-row button svg,#schedule .schedule-arrow svg {display:block; margin:0; width:22px;height:22px}
+.holiday-flakes::before,.holiday-flakes::after {content:"";position:absolute;bottom:0;left:0;width:min(19%,120px);height:37px;background:url("frost21.svg") left bottom/contain no-repeat;opacity:.75}
+.holiday-flakes::after {left:auto;right:0;transform:scaleX(-1)}
+
+dialog .report-back, [data-back-board] {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+dialog .report-back::before, [data-back-board]::before {
+  content:""; width:8px; height:8px; flex:none;
+  border:solid currentColor; border-width:0 0 2px 2px; transform:rotate(45deg);
+}
+#schedule-list .match-teams > div:first-child,
+#schedule-list .match-teams > div:last-child {align-self:start}
+.pick .score-controls button {display:grid;place-items:center;padding:0;line-height:1}
+@media(max-width:760px) {
+  .holiday-flakes span:nth-child(3) {bottom:50%;right:2%}
+  .holiday-flakes span:nth-child(5),.holiday-flakes span:nth-child(6) {display:none}
+  #schedule .schedule-filter-controls label::after {top:50%;transform:translateY(-65%) rotate(45deg)}
+}

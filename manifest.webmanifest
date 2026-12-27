@@ -9,7 +9,7 @@
   "background_color": "#0b111b",
   "theme_color": "#101722",
   "icons": [
-    { "src": "bauble-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "bauble-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "winter21-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "winter21-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
