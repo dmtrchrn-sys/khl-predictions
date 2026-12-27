@@ -100,5 +100,32 @@ with sync_playwright() as p:
         page.locator('.duel-history').screenshot(path=str(Path(shots) / "days.png"))
     page.locator('button[data-tab="profile"]').click()
     page.get_by_text("Пять подряд",exact=False).wait_for(timeout=3000)
+    # Exercise fast navigation with a pending response and a full season.
+    page.set_viewport_size({"width":390,"height":844})
+    result = page.evaluate("""async () => {
+      const seed = state.matches[0];
+      for (let i=1;i<=800;i++) {
+        const id=1000+i;
+        state.matches.unshift({...seed,id,start_at:new Date(Date.now()-i*18000000).toISOString()});
+        state.predictions.set(id,{match_id:id,home_score:2,away_score:1,points:10,finish_type:'reg'});
+      }
+      let calls=0;
+      state.db.rpc=()=>({order:()=>({range:async()=>{
+        calls++;
+        await new Promise(resolve=>setTimeout(resolve,100));
+        return {data:[],error:null};
+      }})});
+      showTab('leaderboard');
+      await new Promise(resolve=>setTimeout(resolve,0));
+      for(let i=0;i<10;i++) {
+        for(const tab of ['standings','schedule','predictions','profile','leaderboard']) showTab(tab);
+      }
+      showTab('predictions');
+      await new Promise(resolve=>setTimeout(resolve,200));
+      return [state.tab,document.querySelectorAll('.page:not([hidden])').length,
+              pendingReads.size, calls, document.documentElement.scrollWidth<=innerWidth+1];
+    }""")
+    assert result == ['predictions',1,0,1,True], result
+    print("Rapid navigation OK",result)
     browser.close()
 assert not errors, errors

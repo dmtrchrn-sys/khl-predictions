@@ -80,35 +80,44 @@ function empty(message) {
   return `<div class="empty">${esc(message)}</div>`;
 }
 
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone:CONFIG.TIMEZONE, year:"numeric", month:"2-digit", day:"2-digit"
+});
+const labelFormat = new Intl.DateTimeFormat("ru-RU", {
+  timeZone:CONFIG.TIMEZONE, day:"numeric", month:"long", weekday:"long"
+});
+const clockFormat = new Intl.DateTimeFormat("ru-RU", {
+  timeZone:CONFIG.TIMEZONE, hour:"2-digit", minute:"2-digit"
+});
+const matchDates = new Map();
 function dateKey(value = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: CONFIG.TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date(value));
-
-  const get = type =>
-    parts.find(p => p.type === type)?.value;
-
-  return `${get("year")}-${get("month")}-${get("day")}`;
+  const cacheable = typeof value === "string";
+  if (cacheable && matchDates.has(value)) return matchDates.get(value);
+  const parts = dayFormat.formatToParts(new Date(value));
+  const get = type => parts.find(p=>p.type === type).value;
+  const key = [get("year"),get("month"),get("day")].join("-");
+  if (cacheable) {
+    if (matchDates.size >= 2048) matchDates.clear();
+    matchDates.set(value,key);
+  }
+  return key;
 }
 
-function dateLabel(value) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: CONFIG.TIMEZONE,
-    day: "numeric",
-    month: "long",
-    weekday: "long"
-  }).format(new Date(value));
+function dateLabel(value) { return labelFormat.format(new Date(value)); }
+function timeLabel(value) { return clockFormat.format(new Date(value)); }
+
+// Share pending reads only. A later refresh must always see fresh scores.
+const pendingReads = new Map();
+function sharedRead(key, load) {
+  if (!pendingReads.has(key)) {
+    pendingReads.set(key,load().finally(()=>pendingReads.delete(key)));
+  }
+  return pendingReads.get(key);
 }
 
-function timeLabel(value) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    timeZone: CONFIG.TIMEZONE,
-    hour: "2-digit",
-    minute: "2-digit"
-  }).format(new Date(value));
+function playerPicks(user, player) {
+  return sharedRead("picks:"+user.id+":"+player, () =>
+    readAll(()=>state.db.rpc("game_picks",{nick:user.username,player}).order("match_id")));
 }
 
 function canPredict(match) {
@@ -563,10 +572,10 @@ function dailyDuel(first, second) {
 let duelDate = null;
 async function showDuel(panel, pair, version) {
   const user = state.user;
-  const valid = () => boardVersion === version && state.user === user && panel.isConnected && !playerView;
+  const valid = () => state.tab === "leaderboard" && boardVersion === version && state.user === user && panel.isConnected && !playerView;
   try {
     const rows = await Promise.all(pair.map(p => p.user_id === user.id ? [...state.predictions.values()]
-      : readAll(()=>state.db.rpc("game_picks",{nick:user.username,player:p.user_id}).order("match_id"))));
+      : playerPicks(user,p.user_id)));
     if (!valid()) return;
     const days = dailyDuel(...rows);
     if (!days.length) {panel.textContent = "Сравнение появится после первого расчёта."; return;}
@@ -721,7 +730,7 @@ async function updateOpponents() {
     const players = await rankedPlayers(user.id);
     if (!current() || !players) return;
     const rivals = await Promise.all(players.filter(p => p.user_id !== user.id).map(async player => {
-      const rows = await readAll(() => state.db.rpc("game_picks",{nick:user.username,player:player.user_id}).order("match_id"));
+      const rows = await playerPicks(user,player.user_id);
       return {name:player.username, picks:new Map(rows.map(p => [Number(p.match_id),p]))};
     }));
     if (!current()) return;
@@ -1333,9 +1342,7 @@ async function loadPlayer(v, version) {
   const current = () => version === boardVersion && v === playerView && state.user?.id === v.viewer;
   drawPlayer(v);
   try {
-    const rows = await readAll(() => state.db.rpc("game_picks", {
-      nick:state.user.username, player:v.player.user_id
-    }).order("match_id"));
+    const rows = await playerPicks(state.user,v.player.user_id);
     if (!current()) return;
     v.personal = personalPredictionStats(rows);
     drawPlayer(v);
@@ -1366,7 +1373,11 @@ function populateDays(v, rows) {
   drawPlayer(v);
 }
 
-async function rankedPlayers(userId) {
+function rankedPlayers(userId) {
+  return sharedRead("board:"+userId,()=>fetchBoard(userId));
+}
+
+async function fetchBoard(userId) {
   const rows = await readAll(() => state.db
     .rpc("game_board",{nick:state.user.username})
     .or(`season.eq.${CONFIG.SEASON},season.is.null`)
@@ -1595,6 +1606,10 @@ function showTab(tab) {
   }
 
   if (playerView) closePlayer();
+  if (state.tab !== tab) {
+    state.rivalsVersion++;
+    boardVersion++;
+  }
   state.tab = tab;
 
   document.querySelectorAll(".page").forEach(page => {
@@ -1785,12 +1800,12 @@ async function init() {
       if (match) el.textContent = deadlineLabel(match);
     }
   }, 10000);
-  setInterval(refresh, CONFIG.REFRESH_INTERVAL_MS);
+  setInterval(() => { if (!document.hidden) refresh(); }, CONFIG.REFRESH_INTERVAL_MS);
   setInterval(() => {
     if (!document.hidden && (state.matches.some(m => m.status === "live" || m.status !== "finished" &&
         m.prediction_phase !== "closed" && Date.parse(m.start_at) <= Date.now() &&
         Date.now()-Date.parse(m.start_at)<7200000))) refresh();
-    else if (!document.hidden && state.tab === "predictions") updateOpponents();
+    else if (!document.hidden && !state.busy && state.tab === "predictions") updateOpponents();
   }, 15000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();
