@@ -1431,3 +1431,35 @@ dialog .report-back{background:#1c374f;text-align:left;border-radius:15px}
  #club-dialog .roster-controls select{width:100%}
 }
 @media(max-width:380px){#club-dialog .club-grid div{padding-inline:2px;font-size:11px;letter-spacing:-.2px}#club-dialog .club-grid div span{font-size:11px}}
+
+/* Match report */
+#game-report{--home:#85f5df;--away:#ffd095;font-variant-numeric:tabular-nums}
+#game-report .side-0{--side:var(--home)}
+#game-report .side-1{--side:var(--away)}
+#game-report h3{margin:20px 0 10px;font-size:16px}
+#game-report .report-box{background:#07192e54;border:1px solid #c6edff24;border-radius:16px;overflow:hidden}
+#game-report .period-grid{table-layout:fixed;width:100%;border-collapse:collapse;min-width:0}
+#game-report .period-grid :is(td,th){text-align:center;padding:10px 1px;font-size:14px;background:none;border:0;white-space:normal;color:#deebf7}
+#game-report .period-grid th:first-child{width:40%;text-align:left;padding-left:10px;color:var(--side,#b7cddd);font-size:12px;overflow-wrap:anywhere}
+#game-report .period-grid thead th{font-size:12px;color:#b7cddd}
+#game-report .period-grid tr{background:none;border:0;box-shadow:none}
+#game-report .period-grid tbody tr{border-top:1px solid #c6edff1a}
+#game-report .period-grid td b{color:var(--side)}
+#game-report .stat-pair{grid-template-columns:28% 1fr 28%;padding:9px 3px;gap:2px}
+#game-report .stat-pair:last-child{border:0}
+#game-report .stat-clubs,#game-report .period-grid thead{background:#c6edff0d}
+#game-report .stat-clubs b{font-size:12px;line-height:1.25;overflow-wrap:anywhere;color:var(--side)}
+#game-report .stat-pair span{font-size:12px;line-height:1.3}
+#game-report h4{color:#b6cbde;margin:16px 0 8px;font-size:13px}
+#game-report .event-row{grid-template-columns:39px minmax(0,1fr) auto;overflow-wrap:anywhere;font-size:13px}
+#game-report .event-row small{font-size:12px;line-height:1.4;color:#bdcfdf}
+#game-report .event-row strong{color:#c7d7e6}
+#game-report .goal-row{background:#ffffff08;background:color-mix(in srgb,var(--side,#afc6dc) 9%,transparent);border:0;border-left:3px solid var(--side,#afc6dc);border-radius:12px;margin:6px 0;padding:10px 8px}
+#game-report .goal-label{display:block;font-weight:700;font-size:12px;margin-bottom:3px;color:var(--side,#deebf7)}
+#game-report .goal-row strong{font-size:16px;color:var(--side,#deebf7)}
+@media(max-width:365px){#game-report .stat-clubs b{font-size:11px;letter-spacing:-.25px}#game-report .stat-pair{grid-template-columns:30% 1fr 30%}}
+#game-report .stat-clubs{grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+#game-report .stat-clubs span{display:none}
+#game-report .stat-clubs b:first-child{text-align:left}
+#game-report .stat-clubs b:last-child{text-align:right}
+@media(max-width:365px){#game-report .period-grid th:first-child{font-size:11px;padding-left:6px;letter-spacing:-.25px}}

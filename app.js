@@ -728,17 +728,35 @@ async function reports(ms,refresh=false){
  if(error||!data?.rows)throw Error("Нет данных");
  for (const d of data.rows) if(d?.home && d.away)reportCache.set(Number(d.khl_id),d);
 }
+function reportClub(t,i){
+ return state.teams.get(Number(t.khl_id))?.name || t.name || (i===0?"Хозяева":"Гости");
+}
+function periodTable(scores,teams){
+ const parts=["first_period","second_period","third_period","overtime","bullitt"].map((key,i)=>{
+  const pair=String(scores?.[key]??"").match(/^\s*(\d+)\s*[:–-]\s*(\d+)\s*$/);
+  return {label:["1-й","2-й","3-й","ОТ","Б"][i],pair};
+ }).filter((p,i)=>i<3||p.pair);
+ if(!parts.some(p=>p.pair))return "";
+ return '<h3>Счёт по периодам</h3><div class="report-box"><table class="period-grid"><thead><tr><th scope="col">Команда</th>'+
+ parts.map(p=>'<th scope="col">'+p.label+'</th>').join("")+'</tr></thead><tbody>'+
+ teams.map((t,i)=>'<tr class="side-'+i+'"><th scope="row">'+esc(reportClub(t,i))+'</th>'+
+ parts.map(({pair})=>'<td>'+(!pair?'—':Number(pair[i+1])>Number(pair[2-i])?'<b>'+pair[i+1]+'</b>':pair[i+1])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
 function reportEvents(d){
  const events=[...(d.goals||[]).map(g=>({...g,goal:true})),...(d.penalties||[])].sort((a,b)=>a.time-b.time);
  let period="",html="";
  for(const e of events){
   const person=e.author||e.violator;
-  const side=[d.home,d.away].find(t=>t.id===person?.team_id);
+  const teams=[d.home,d.away], teamId=person?.team_id??e.team_id;
+  const index=teams.findIndex(t=>teamId!=null&&String(t.id)===String(teamId));
+  const club=index<0?"":reportClub(teams[index],index);
   const title=e.status_abbr==="шб"?"Буллиты":e.period?gamePeriod(e.period):"Другие события";
   if(period!==title){period=title;html+='<h4>'+esc(title)+'</h4>'}
   const clock=e.time==null?"—":Math.floor(e.time/60)+":"+String(e.time%60).padStart(2,"0");
   const desc=e.goal?[e.status,e.assistants?.map(p=>p.name).join(", ")]:[e.penalty_reason];
-  html+='<div class="event-row"><time>'+clock+'</time><div><b>'+esc(person?.name||side?.name||"—")+'</b><small>'+esc([side?.name,...desc].filter(Boolean).join(" · "))+'</small></div><strong>'+ (e.goal?displayVal(e.score):e.penalty_time!=null?esc(e.penalty_time)+" мин":"Штраф")+'</strong></div>';
+  const label=e.goal?'<span class="goal-label">'+esc(club||"Гол")+'</span>':"";
+  const note=[e.goal?"":club,...desc].filter(Boolean).join(" · ");
+  html+='<div class="event-row'+(e.goal?' goal-row side-'+index:'')+'"><time>'+clock+'</time><div>'+label+'<b>'+esc(person?.name||(e.goal?"Гол":"Штраф"))+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div><strong>'+ (e.goal?displayVal(e.score):e.penalty_time!=null?esc(e.penalty_time)+" мин":"Штраф")+'</strong></div>';
  }
  return html||'<p class="muted">Событий пока нет</p>';
 }
@@ -748,8 +766,9 @@ function gameReport(d){
  const val=t=>displayVal(typeof k==="function"?k(t):t[k]);
  return '<div class="stat-pair"><b>'+val(d.home)+'</b><span>'+label+'</span><b>'+val(d.away)+'</b></div>';
  }).join("");
- const periods=["first_period","second_period","third_period","overtime","bullitt"].map((k,i)=>d.scores?.[k]?'<span>'+["1-й","2-й","3-й","ОТ","Б"][i]+' <b>'+esc(d.scores[k])+'</b></span>':"").join("");
- return '<div class="period-strip">'+periods+'</div><h3>Сравнение команд</h3>'+compare+'<h3>Ход матча</h3>'+reportEvents(d);
+ const teams=[d.home,d.away];
+ const names=teams.map((t,i)=>'<b class="side-'+i+'">'+esc(reportClub(t,i))+'</b>');
+ return periodTable(d.scores,teams)+'<h3>Сравнение команд</h3><div class="report-box"><div class="stat-pair stat-clubs">'+names[0]+'<span>Показатель</span>'+names[1]+'</div>'+compare+'</div><h3>Ход матча</h3>'+reportEvents(d);
 }
 let reportTimer;
 async function showMatchDetails(id){
@@ -787,7 +806,7 @@ async function showMatchDetails(id){
    const retry=document.createElement("button");retry.textContent="Повторить";retry.onclick=()=>{clearTimeout(reportTimer);update()};$("game-update").append(retry);
    if(!$("game-report").innerHTML){
     const {data}=await state.db.rpc("match_period_scores",{game_id:id});
-    if(current()&&data&&!$("game-report").innerHTML)$("game-report").innerHTML=gameReport({scores:data,home:{},away:{}}).split("<h3>")[0];
+    if(current()&&data&&!$("game-report").innerHTML)$("game-report").innerHTML=periodTable(data,[{khl_id:row.home_team_id},{khl_id:row.away_team_id}]);
    }
   }
   if(current()&&!final)reportTimer=setTimeout(update,30000);
