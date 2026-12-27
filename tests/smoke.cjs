@@ -96,3 +96,13 @@ const duel = context.dailyDuel(sample,[{match_id:1,points:10},{match_id:3,points
 assert.deepEqual(Array.from(duel,d=>d.gap),[0,7,-3,5]);
 assert.equal(duel[1].b,null);
 assert.equal(duel[2].a,0);
+const daysAcrossYear = [
+  {day:'2026-12-27',a:2,b:null,gap:2},
+  {day:'2026-12-28',a:null,b:0,gap:2},
+  {day:'2027-01-01',a:3,b:7,gap:-2},
+  {day:'2027-01-03',a:2,b:0,gap:0},
+  {day:'2027-01-04',a:0,b:null,gap:0}
+];
+const totals = mode => Array.from(context.groupDuel(daysAcrossYear,mode),g=>[g.start,g.a,g.b,g.gap]);
+assert.deepEqual(totals('week'),[['2026-12-21',2,null,2],['2026-12-28',5,7,0],['2027-01-04',0,null,0]]);
+assert.deepEqual(totals('month'),[['2026-12-01',2,0,2],['2027-01-01',5,7,0]]);

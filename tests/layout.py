@@ -98,8 +98,14 @@ with sync_playwright() as p:
     assert page.locator('.duel-history polyline').get_attribute('points').count(' ') == 4
     if shots:
         page.locator('.duel-history').screenshot(path=str(Path(shots) / "days.png"))
+    for mode in ["week","month","day"]:
+        page.locator(f'[data-period="{mode}"]').click()
+        assert page.locator(f'[data-period="{mode}"]').get_attribute("aria-pressed") == "true"
+        if shots:
+            page.locator('.duel-history').screenshot(path=str(Path(shots) / f"{mode}.png"))
     page.locator('button[data-tab="profile"]').click()
-    page.get_by_text("Пять подряд",exact=False).wait_for(timeout=3000)
+    page.locator("#profile .profile-analysis-rates").last.wait_for(timeout=3000)
+    assert page.locator("#profile .badges").count() == 0
     # Exercise fast navigation with a pending response and a full season.
     page.set_viewport_size({"width":390,"height":844})
     result = page.evaluate("""async () => {
