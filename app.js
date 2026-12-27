@@ -1355,8 +1355,16 @@ function personalPredictionStats(rows) {
 
 function playerAvatar(username) {
   const female = String(username).trim().toLocaleLowerCase("ru-RU") === "жена";
-  const hair = female ? '<path d="M9 16V12a7 7 0 0 1 14 0v4l-2 1V12a5 5 0 0 0-10 0v5z" fill="currentColor"/>' : '<path d="M10 11a6 6 0 0 1 12 0v1a8 8 0 0 0-12 0z" fill="currentColor"/>';
-  return `<span class="player-avatar ${female ? "avatar-female" : "avatar-male"}" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">${hair}<circle cx="16" cy="13" r="5" fill="currentColor"/><path d="M6 28c.5-5.2 4.2-8 10-8s9.5 2.8 10 8" fill="currentColor"/></svg></span>`;
+  const portrait = female
+    ? '<path opacity=".46" d="M32 10c-17 0-12 21-19 28 3 4 8 5 12 4l7-7 7 7c5 1 10-1 12-4-7-7-2-28-19-28Z"/><path d="M22 25q7-1 12-8 2 6 8 9c-1 8-5 13-10 13s-9-6-10-14Z"/>'
+    : '<path opacity=".54" d="M20 26C16 13 26 10 33 11q7 1 11-2l-1 6q5 3 1 12l-12-7Z"/><path d="M21 24q7 0 14-5 2 4 8 5l-1 6q-1 6-10 9-9-3-10-9Z"/>';
+  return `<span class="player-avatar ${female ? "avatar-female" : "avatar-male"}" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="currentColor">
+      ${portrait}
+      <path d="M12 54Q14 44 26 41Q32 47 38 41Q50 44 52 54Q32 69 12 54Z" opacity=".88"/>
+      <path d="M15 52Q18 45 25 44M21 8Q34 2 46 10" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+    </svg>
+  </span>`;
 }
 
 function drawPlayer(v = playerView) {

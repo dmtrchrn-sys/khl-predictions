@@ -1025,9 +1025,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .ranking-metrics span { display:flex; flex-direction:column; gap:4px; }
 .ranking-metrics b { font-size:18px; color:#f1fafb; }
 .ranking-metrics small { color:#aac0d0; font-size:12px; }
-.player-avatar { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; flex:none; border-radius:50%; color:#8de4dc; background:#254954; border:1px solid #65bfb9; }
-.player-avatar svg { width:32px; height:32px; }
-.player-avatar.avatar-female { color:#f0bedb; background:#543b55; border-color:#c786af; }
+.player-avatar {
+  --hue: 75,232,226;
+  display:inline-flex; flex:none; align-items:center; justify-content:center;
+  width:50px; height:50px; border-radius:50%; color:#d9fffc;
+  border:1px solid rgba(var(--hue),.55);
+  background:radial-gradient(ellipse at 32% 6%,#ffffff4d,transparent 43%),
+    radial-gradient(ellipse at 75% 110%,rgba(var(--hue),.62),transparent 58%),
+    linear-gradient(145deg,rgba(var(--hue),.32),#061b3c91 73%);
+  box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 6px rgba(var(--hue),.35),0 3px 14px rgba(var(--hue),.16);
+}
+.player-avatar svg {width:100%;height:100%;filter:drop-shadow(0 2px 3px #07153340)}
+.player-avatar.avatar-female {--hue:222,163,255;color:#fff0ff}
 .profile-identity { display:flex; align-items:center; gap:10px; margin:8px 0; }
 .profile-identity h3 { margin:0; }
 
@@ -1268,7 +1277,6 @@ button:focus-visible,summary:focus-visible {outline:2px solid #a2fff0;outline-of
 .navigation button[data-tab] svg{height:23px;width:23px;stroke-width:1.8}
 .navigation button[data-tab="predictions"]:focus-visible{outline-color:#95f6ed}
 .duel-crown svg{width:59px;height:37px;position:relative;top:-1px;transform:rotate(-10deg);z-index:1;filter:drop-shadow(0 2px 3px #06101d55)}
-.player-avatar.avatar-female{background:#263e56;border-color:#7199b7;color:#bcdaf6}
 body{background-color:#0b1623;background-image:radial-gradient(ellipse at 50% 0%,#163347,transparent 45rem),radial-gradient(1px 1px at 18px 24px,#d8faff77,transparent),radial-gradient(1.5px 1.5px at 66px 58px,#a3d8eb55,transparent);background-size:100% 100%,97px 125px,141px 133px}
 .page>h2::after,dialog h2::after,.battle-rules h3::after{content:"❄";display:inline-block;font-size:.8em;color:#94d9e0;margin-left:9px;opacity:.8}
 .card,.battle-rules,.duel-player{background-image:radial-gradient(ellipse at top right,#7fdbef0c,transparent 64%),linear-gradient(145deg,#182d41,#102031);box-shadow:inset 0 1px #c4f7ff12,0 6px 20px #03121f26}

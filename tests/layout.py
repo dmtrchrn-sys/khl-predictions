@@ -52,7 +52,7 @@ with sync_playwright() as p:
       state.predictionDate = dateKey(start_at);
       $('season').textContent = CONFIG.SEASON;
       $('schedule-date').value = state.predictionDate;
-      rankedPlayers = async () => ['Игрок','Соперник'].map((username,i) =>
+      rankedPlayers = async () => ['Игрок','Жена'].map((username,i) =>
         ({user_id:i+1,username,played_predictions:1,total_points:7-i,exact_predictions:0}));
       state.db = {rpc:()=>({order:()=>({range:async()=>({data:[],error:null})})})};
     }""")
@@ -106,6 +106,11 @@ with sync_playwright() as p:
     page.locator('button[data-tab="profile"]').click()
     page.locator("#profile .profile-analysis-rates").last.wait_for(timeout=3000)
     assert page.locator("#profile .badges").count() == 0
+    page.locator('button[data-tab="leaderboard"]').click()
+    page.locator('.duel-player .avatar-female').click(timeout=3000)
+    page.locator('#leaderboard-table .profile-identity .avatar-female').wait_for(timeout=3000)
+    page.locator('[data-back-board]').click()
+    page.locator('.duel-history .duel-numbers').wait_for(timeout=3000)
     # Exercise fast navigation with a pending response and a full season.
     page.set_viewport_size({"width":390,"height":844})
     result = page.evaluate("""async () => {
