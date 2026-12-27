@@ -28,7 +28,8 @@ def local_only(route):
 with sync_playwright() as p:
     browser = (p.webkit.launch() if os.getenv("KHL_WEBKIT") else
                p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")))
-    page = browser.new_page(reduced_motion="reduce", service_workers="block")
+    page = browser.new_page(reduced_motion="reduce", service_workers="block",
+                            is_mobile=True, has_touch=True)
     page.route("**/*", local_only)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_content(html.replace("<head>", '<head><base href="https://offline.invalid/">'))
@@ -38,7 +39,7 @@ with sync_playwright() as p:
     page.evaluate("""() => {
       state.user = {id:1};
       state.profile = {username:'Игрок'};
-      state.teams = new Map([[1,'Команда Альфа'],[7,'Команда Бета']].map(([id,name]) =>
+      state.teams = new Map([[1,'Длинное название хоккейного клуба'],[7,'Команда Бета']].map(([id,name]) =>
         [id,{id,khl_id:id,name,conference:'west'}]));
       state.stats = new Map([1,7].map((id,i) =>
         [id,{team_id:id,rank:i+1,wins:1,losses:1,played:2,points:2,last5:[]}]));
