@@ -79,6 +79,16 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":375,"height":812})
     page.evaluate("""() => {
       const day = state.predictionDate;
+      const tomorrow = dayOffset(day,1);
+      state.matches[1].start_at = tomorrow+'T12:00:00Z';
+      const evening = new Date(day+'T17:00:00Z');
+      const select = nextMissing;
+      if (select(new Date(+evening-1)) || select(evening)?.id !== 2) throw Error("Reminder time");
+      state.matches.push({...state.matches[1],id:3,start_at:dayOffset(day,2)+'T12:00:00Z'});
+      state.predictions.set(2,{match_id:2});
+      if (select(evening)) throw Error("Reminder after completion");
+      state.predictions.delete(2);
+      nextMissing = () => select(evening);
       const game = state.matches[0];
       for (let i=1;i<=4;i++) {
         state.matches.unshift({...game,id:10+i,start_at:dayOffset(day,-i)+'T12:00:00Z'});

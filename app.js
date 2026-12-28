@@ -494,11 +494,10 @@ function deadlineLabel(m, now = Date.now()) {
   return "До матча " + time + " · приём до 2-го периода";
 }
 
-function nextMissing() {
-  const limit = Date.now() + CONFIG.PREDICTION_DAYS * 86400000;
-  const open = state.matches.filter(m => canPredict(m) && Date.parse(m.start_at)<=limit &&
-    !state.predictions.has(Number(m.id)));
-  return open.find(m => dateKey(m.start_at) === state.predictionDate) || open[0];
+function nextMissing(now = new Date()) {
+  if (timeLabel(now) < "20:00") return;
+  const tomorrow = dayOffset(dateKey(now),1);
+  return availableMatches(tomorrow).find(m => !state.predictions.has(Number(m.id)));
 }
 
 function updateShortcut() {
@@ -1858,6 +1857,7 @@ async function init() {
 
   setInterval(() => {
     if (document.hidden || state.tab !== "predictions") return;
+    updateShortcut();
     for (const el of document.querySelectorAll("[data-deadline]")) {
       const match = state.matches.find(m=>Number(m.id)===Number(el.dataset.deadline));
       if (match) el.textContent = deadlineLabel(match);
