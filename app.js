@@ -247,6 +247,7 @@ function syncWarning(matches, now = Date.now()) {
   return delayed ? "Обновление LIVE задерживается. Счёт может быть устаревшим." : "";
 }
 
+let restoreNick = null;
 async function refresh() {
 
   if (!state.db || state.busy) return;
@@ -254,12 +255,20 @@ async function refresh() {
   state.busy = true;
 
   try {
+    if (restoreNick && !state.user) {
+      const nick = restoreNick;
+      const user = await loginByNick(nick);
+      if (restoreNick === nick && !state.user) {
+        state.user = user;
+        restoreNick = null;
+      }
+    }
     await loadPublicData();
     await loadUserData();
     await renderCurrentTab();
     notice(syncWarning(state.matches));
   } catch (error) {
-    notice("Ошибка загрузки: " + error.message, true);
+    notice("Не удалось загрузить данные. Проверь подключение. Повторим автоматически.", true);
   } finally {
     state.busy = false;
   }
@@ -1598,11 +1607,14 @@ async function submitAuth(event) {
     const user = await loginByNick(nick);
     if (!user) throw new Error("Ник не найден. Проверь написание.");
     localStorage.setItem(nickKey,user.username);
+    restoreNick = null;
     await applySession({user});
+    if ($("notice").classList.contains("error")) await refresh();
     $("auth-dialog").close();
     $("username").value = "";
   } catch (error) {
-    $("auth-message").textContent = error.message;
+    $("auth-message").textContent = /load failed|failed to fetch|network|abort/i.test(error.message)
+      ? "Нет связи с сервером. Проверь сеть и попробуй ещё раз." : error.message;
   } finally {
     $("auth-submit").disabled = false;
   }
@@ -1791,6 +1803,7 @@ document.addEventListener("click", async event => {
   if (data.login !== undefined) openAuth();
 
   if (data.logout !== undefined && state.db) {
+    restoreNick = null;
     localStorage.removeItem(nickKey);
     await applySession(null);
   }
@@ -1850,8 +1863,11 @@ async function init() {
     {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
   );
 
-  const nick = localStorage.getItem(nickKey);
-  if (nick) state.user = await loginByNick(nick);
+  restoreNick = localStorage.getItem(nickKey);
+  window.addEventListener("online", refresh);
+  setInterval(() => {
+    if (!document.hidden && $("notice").classList.contains("error")) refresh();
+  }, 15000);
   await refresh();
   updateAccountButton();
 
