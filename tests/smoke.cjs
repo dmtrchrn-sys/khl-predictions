@@ -17,7 +17,7 @@ assert.equal(manifest.start_url, './');
 for (const {src} of manifest.icons) assert.ok(fs.existsSync(path.join(root, src)), src);
 const stub = {addEventListener() {}};
 const context = vm.createContext({
-  window: {}, document: {...stub, getElementById(id) {
+  window: {confirm:()=>true}, document: {...stub, getElementById(id) {
     assert.ok(ids.includes(id), 'Missing #' + id);
     return stub;
   }}
@@ -106,3 +106,10 @@ const daysAcrossYear = [
 const totals = mode => Array.from(context.groupDuel(daysAcrossYear,mode),g=>[g.start,g.a,g.b,g.gap]);
 assert.deepEqual(totals('week'),[['2026-12-21',2,null,2],['2026-12-28',5,7,0],['2027-01-04',0,null,0]]);
 assert.deepEqual(totals('month'),[['2026-12-01',2,0,2],['2027-01-01',5,7,0]]);
+
+run('state.matches = [{id:88,status:"scheduled",start_at:new Date(Date.now()+60000)}]; state.predictions.set(88,{edited:false})');
+assert.equal(context.lockControls(88),true);
+run('state.matches[0].status="live"; state.matches[0].prediction_phase="first"');
+assert.equal(context.lockControls(88),true);
+run('state.predictions.delete(88)');
+assert.equal(context.lockControls(88),false);

@@ -1560,3 +1560,6 @@ dialog .report-back::before, [data-back-board]::before {
 }
 .duel-day strong {font-size:clamp(13px,3.8vw,16px);font-variant-numeric:tabular-nums}
 .duel-history .axis {font-variant-numeric:tabular-nums}
+
+#prediction-list .result-team .small-logo {width:48px;height:48px}
+#prediction-list .comparison-owner,#prediction-list .rival-fold>summary.comparison-rival {display:flex;align-items:center;min-height:44px;margin:10px 0 6px;padding:10px 13px;border:0;border-radius:14px;background:#4ed6cf18;color:#9af1e9;font-size:13px;line-height:1.35}

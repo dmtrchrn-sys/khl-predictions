@@ -129,7 +129,7 @@ function canPredict(match) {
 }
 
 function lockControls(id) {
-  return state.saving.has(id) || state.predictions.get(id)?.edited;
+  return state.saving.has(id) || state.predictions.has(id);
 }
 
 function displayStatus(match) {
@@ -221,7 +221,7 @@ async function loadUserData() {
   for (const p of predictions) {
     const id = Number(p.match_id);
     const draft = state.drafts.get(id);
-    if (p.edited || (draft && !draft.home && !draft.away && !draft.method)) state.drafts.delete(id);
+    if (draft) state.drafts.delete(id);
   }
   if (state.pointsLoadedFor === userId) {
     for (const p of predictions) {
@@ -387,9 +387,7 @@ function saveState(id) {
   const p = state.predictions.get(id);
   const unchanged = p && d.home === p.home_score && d.away === p.away_score && d.method === pickMethod(p.finish_type);
   if (state.saving.has(id)) return ["busy", "Сохраняем…", "Отправка"];
-  if (p?.edited) return ["saved","✓ Правка использована","✓ Сохранено"];
-  if (unchanged) return ["saved", "Осталась 1 правка", "✓ Сохранено"];
-  if (p) return ["edited", "Использовать правку", "Есть изменения"];
+  if (p) return ["saved","Прогноз зафиксирован","✓ Сохранено"];
   return ["new", "Сохранить прогноз", d.home || d.away || d.method ? "Черновик" : "Нет прогноза"];
 }
 
@@ -405,9 +403,7 @@ function syncCard(id, clearError = true) {
   card.querySelector(".pick-state").textContent = badge;
   const msg = $(`message-${id}`);
   if (clearError || !msg.classList.contains("error")) {
-    const p = state.predictions.get(id);
-    matchMessage(id, mode === "edited" ?
-      `В игре пока ${p.home_score}:${p.away_score} · ${METHODS[pickMethod(p.finish_type)]}` : "");
+    matchMessage(id, "");
   }
 }
 
@@ -445,8 +441,6 @@ function predictionCard(match) {
 
   const id = Number(match.id);
   const draft = getDraft(id);
-  const saved = state.predictions.get(id);
-
   const [mode, title, badge] = saveState(id);
   return `
     <article class="card pick" id="match-${id}" data-mode="${mode}">
@@ -485,22 +479,20 @@ function predictionCard(match) {
               data-save="${id}"
               ${mode === "busy" || mode === "saved" ? "disabled" : ""}>${title}</button>
 
-      <div id="message-${id}" role="status" class="match-message">${mode === "edited" ?
-        `В игре пока ${saved.home_score}:${saved.away_score} · ${esc(METHODS[pickMethod(saved.finish_type)])}` : ""}</div>
-    <div data-opponent="${id}" class="opponent-strip"></div>
+      <div id="message-${id}" role="status" class="match-message"></div>
     </article>
   `;
 }
 
 // Exact closing time depends on the live feed, including stoppages.
 function deadlineLabel(m, now = Date.now()) {
-  if (m.prediction_phase === "break") return "Первый перерыв · последняя возможность до 2-го периода";
-  if (m.prediction_phase === "first") return "Идёт 1-й период · приём до начала 2-го";
+  if (m.prediction_phase === "break") return "Первый перерыв · одна попытка до 2-го периода";
+  if (m.prediction_phase === "first") return "Идёт 1-й период · одна попытка до начала 2-го";
   const minutes = Math.ceil((Date.parse(m.start_at) - now) / 60000);
   if (minutes <= 0 || m.status === "live") return "Ждём данные о периоде · приём до начала 2-го";
   const time = minutes >= 1440 ? Math.floor(minutes/1440)+" д "+Math.floor(minutes%1440/60)+" ч"
     : (minutes >= 60 ? Math.floor(minutes/60)+" ч " : "") + minutes%60+" мин";
-  return "До матча " + time + " · приём до 2-го периода";
+  return "До матча " + time + " · одна попытка";
 }
 
 function nextMissing(now = new Date()) {
@@ -751,7 +743,7 @@ function renderPredictions() {
     $("prediction-count").textContent = "Матчей: " + closed.length +
       (state.user ? " · Очки за день: " + dayTotal(closed) : "");
   }
-  $("prediction-list").innerHTML = matches.map(m => state.predictions.get(Number(m.id))?.edited ? gameCard({...state.predictions.get(Number(m.id)),match:m},true) : predictionCard(m)).join("") +
+  $("prediction-list").innerHTML = matches.map(m => state.predictions.has(Number(m.id)) ? gameCard({...state.predictions.get(Number(m.id)),match:m},true) : predictionCard(m)).join("") +
     (matches.length && closed.length ? "<h3>Приём прогнозов закрыт</h3>" : "") +
     closed.map(g => gameCard(g,true)).join("") ||
     empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
@@ -869,15 +861,14 @@ async function savePrediction(id) {
   }
 
   const userId = state.user.id;
-  const existing = state.predictions.get(id);
-  if (existing?.edited || saveState(id)[0] === "saved") return;
-  if (existing && !window.confirm("Сохранить " + draft.home + ":" + draft.away + " · " + METHODS[draft.method] + "? Это единственная правка.")) return;
+  if (state.predictions.has(id)) return;
+  if (!window.confirm("Сохранить " + draft.home + ":" + draft.away + " · " + METHODS[draft.method] + "? Изменить прогноз нельзя.")) return;
   state.saving.add(id);
   syncCard(id);
   try {
     const result = await state.db.rpc("game_save", {
       nick:state.user.username, game:id, h:draft.home, a:draft.away,
-      method:draft.method, is_edit:!!existing
+      method:draft.method, is_edit:false
     });
     if (result.error) throw result.error;
 
@@ -888,8 +879,7 @@ async function savePrediction(id) {
     state.picksRevision++;
     state.predictions.set(id, result.data);
     if (state.tab === "predictions") {
-      if (result.data.edited) renderPredictions();
-      else showPredictionCount(availableMatches(state.predictionDate));
+      renderPredictions();
       requestAnimationFrame(() => animateOnce(document.querySelector(`[data-game-id="${id}"]`) || $(`match-${id}`), "save-confirmed"));
     }
 
@@ -1311,7 +1301,7 @@ function gameCard(g, compare = false) {
     <div class="result-match-status">${esc(status)}</div>
     ${compare === true ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
     ${resultRows(g)}
-    ${compare === true ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
+    ${compare === true && state.predictions.has(Number(m.id)) ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
   </article>`;
 }
 
@@ -1324,7 +1314,7 @@ function resultRows(g, opponent = "") {
   return `    <div class="player-line result-line">
       <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
-        <span class="points-label">Очки</span><strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? "Правка использована" : esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
+        <span class="points-label">Очки</span><strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? ("Прогноз зафиксирован") : esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
       </div>
     </div>
 `;
