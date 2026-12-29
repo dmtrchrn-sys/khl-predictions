@@ -783,12 +783,16 @@ async function updateOpponents() {
   try {
     const players = await rankedPlayers(user.id);
     if (!current() || !players) return;
+    const dotRequest = sharedRead("dot:"+user.id, () =>
+      readAll(()=>state.db.rpc("dot_picks",{nick:user.username}).order("match_id"))).catch(()=>[]);
     const rivals = await Promise.all(players.filter(p => p.user_id !== user.id).map(async player => {
       const rows = await playerPicks(user,player.user_id);
       return {name:player.username, picks:new Map(rows.map(p => [Number(p.match_id),p]))};
     }));
     if (!current()) return;
     const games = new Map(state.matches.map(m => [Number(m.id),m]));
+    const dot = new Map((await dotRequest).map(p=>[Number(p.match_id),p]));
+    if (!current()) return;
     for (const slot of slots) {
       const id = Number(slot.dataset.opponent), match = games.get(id);
       if (!match) continue;
@@ -798,6 +802,13 @@ async function updateOpponents() {
         if (slot.hasAttribute("data-closed")) return resultRows({...p,match},name);
         return p ? `<div>${esc(name)} · <b>${esc(p.home_score)}:${esc(p.away_score)}</b> · ${esc(METHODS[pickMethod(p.finish_type)] || "—")}</div>` : "";
       }).join("");
+      const forecast = dot.get(id);
+      if (forecast && state.predictions.has(id)) {
+        slot.insertAdjacentHTML("beforeend", `<div class="dot-forecast">
+          <div class="comparison-owner">Dot · ИИ вне зачёта</div>
+          ${resultRows({...forecast,match})}
+        </div>`);
+      }
     }
   } catch {
     if (current()) slots.forEach(slot => { slot.textContent = "Прогноз соперника недоступен"; });

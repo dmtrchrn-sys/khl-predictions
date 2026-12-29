@@ -75,6 +75,19 @@ with sync_playwright() as p:
                 page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
         assert page.locator(".result-card").count() and page.locator(".pick").count()
         print(width, "OK")
+    page.evaluate("""async () => {
+      state.db.rpc = name => ({order:()=>({range:async()=>({data:[{
+        match_id:1,home_score:name==='dot_picks'?2:3,away_score:name==='dot_picks'?0:2,finish_type:'reg',points:name==='dot_picks'?5:7
+      }],error:null})})});
+      await updateOpponents();
+    }""")
+    page.locator('.rival-fold summary').click(timeout=3000)
+    assert page.locator('[data-opponent] .result-line').count() == 2
+    assert page.locator('[data-opponent] .dot-forecast').is_visible()
+    assert page.locator('.dot-forecast .result-points strong').inner_text() == "5"
+    assert page.locator('.dot-forecast').count() == 1
+    if shots:
+        page.locator('.result-card').screenshot(path=str(Path(shots) / 'dot.png'))
     # Exercise cross-day navigation with real controls and synthetic RPC results.
     page.set_viewport_size({"width":375,"height":812})
     page.evaluate("""() => {
