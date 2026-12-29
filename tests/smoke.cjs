@@ -45,11 +45,14 @@ assert.equal(reason(0,'reg'), 'Не угадал');
 const explain = (points,h,a,finish_type='reg') => context.pointsReason({
   points,home_score:h,away_score:a,finish_type,match:{...match,home_score:3,away_score:1,finish_type:'reg'}
 });
-assert.match(explain(6,4,1),/одну шайбу и способ/);
-assert.match(explain(5,2,0),/разница шайб и способ/);
+assert.match(explain(6,4,1),/одну шайбу · способ/);
+assert.match(explain(5,2,0),/разница шайб · способ/);
 assert.match(explain(5,4,1,'ot'),/одну шайбу/);
-assert.equal(explain(4,2,0,'ot'),'Победитель и разница шайб');
-assert.equal(explain(4,5,1),'Победитель и способ завершения');
+assert.equal(explain(4,2,0,'ot'),'Победитель · разница шайб');
+assert.equal(explain(4,5,2),'Победитель · способ завершения');
+assert.equal(explain(4,4,0,'ot'),'Победитель · ошибка в две шайбы');
+assert.equal(explain(4,5,1,'ot'),'Победитель · шайбы одной команды');
+assert.equal(explain(5,5,1),'Победитель · шайбы одной команды · способ завершения');
 for (const points of [1,3,4,8,10]) assert.ok(reason(points,'reg'));
 run('state.matches = [{id:1,home_team_id:7,away_team_id:1,start_at:"2026-12-01",status:"finished",home_score:0,away_score:2}]; state.historyRows = [...state.matches]');
 const next = {id:2,home_team_id:1,away_team_id:7,start_at:'2026-12-28'};
@@ -97,12 +100,12 @@ assert.match(context.deadlineLabel({prediction_phase:"break"}), /перерыв/
 assert.match(context.deadlineLabel({prediction_phase:"first"}), /1-й период/);
 assert.match(context.deadlineLabel({start_at:new Date(60000)},0), /1 мин/);
 const history = [1,2,3,4].map(id=>({id,status:'finished',start_at:'2026-12-0'+id+'T18:00:00Z',home_score:3,away_score:2}));
-const sample = [10,7,0,8].map((points,i)=>({match_id:i+1,home_score:i===2?1:3,away_score:2,points}));
+const sample = [10,6,0,8].map((points,i)=>({match_id:i+1,home_score:i===2?1:3,away_score:2,points}));
 run('state.matches = '+JSON.stringify(history));
 const stats = context.records([...sample].reverse());
 assert.deepEqual([stats.streak,stats.best,stats.perfect],[1,2,1]);
 const duel = context.dailyDuel(sample,[{match_id:1,points:10},{match_id:3,points:10}]);
-assert.deepEqual(Array.from(duel,d=>d.gap),[0,7,-3,5]);
+assert.deepEqual(Array.from(duel,d=>d.gap),[0,6,-4,4]);
 assert.equal(duel[1].b,null);
 assert.equal(duel[2].a,0);
 const daysAcrossYear = [

@@ -134,16 +134,16 @@
     <div id="leaderboard-table" class="table-wrapper"></div>
     <section class="battle-rules" aria-labelledby="battle-rules-title">
       <h3 id="battle-rules-title">Как начисляются очки</h3>
-      <p>Засчитывается только лучший вариант. Ошибка в счёте — сумма отклонений по обеим командам. Овертайм и буллиты считаются дополнительным временем.</p>
+      <p>За победителя — 3 очка. Добавь один бонус за близость к счёту и ещё 1 очко за способ завершения. При точном счёте действует отдельное правило.</p>
       <div class="rule-heading"><span>Очки</span>Что угадано</div>
       <div class="rule-row"><strong>10</strong><span>Точный счёт и способ завершения</span></div>
-      <div class="rule-row"><strong>8</strong><span>Точный счёт</span></div>
-      <div class="rule-row"><strong>6</strong><span>Победитель, ошибка в одну шайбу и способ завершения</span></div>
-      <div class="rule-row"><strong>5</strong><span>Победитель и ошибка в одну шайбу либо победитель, разница шайб и способ завершения</span></div>
-      <div class="rule-row"><strong>4</strong><span>Победитель и одно из трёх: разница шайб, способ завершения или число шайб одной команды</span></div>
+      <div class="rule-row"><strong>8</strong><span>Точный счёт, способ завершения не угадан</span></div>
       <div class="rule-row"><strong>3</strong><span>Победитель</span></div>
-      <div class="rule-row"><strong>1</strong><span>Способ завершения</span></div>
-      <div class="rule-row"><strong>0</strong><span>Ничего не угадано</span></div>
+      <div class="rule-row"><strong>+2</strong><span>Ошибка в одну шайбу</span></div>
+      <div class="rule-row"><strong>+1</strong><span>Ошибка в две шайбы, точная разница шайб или точное число шайб одной команды</span></div>
+      <div class="rule-row"><strong>+1</strong><span>Способ завершения. Это очко засчитывается и при неверном победителе</span></div>
+      <div class="rule-row"><strong>0</strong><span>Не угаданы ни победитель, ни способ завершения</span></div>
+      <p>Ошибка — сумма отклонений по обеим командам. Например, при счёте 3:0 прогноз 4:1 ошибается на две шайбы. Овертайм и буллиты считаются дополнительным временем.</p>
     </section>
   </section>
 
@@ -186,7 +186,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=score22"></script>
+<script src="app.js?v=accuracy22"></script>
 
 </body>
 </html>

@@ -1286,18 +1286,20 @@ function dayTotal(games) {
 function pointsReason(g) {
   if (g.points == null || g.match?.status !== "finished") return "";
   const points = Number(g.points);
+  if (points === 0) return "Не угадал";
+  if (points === 1) return "Только способ завершения";
+  if (points === 10) return "Точный счёт и способ завершения";
+  if (points === 8) return "Точный счёт";
+
   const m = g.match;
-  const error = Math.abs(g.home_score-m.home_score) + Math.abs(g.away_score-m.away_score);
-  const margin = g.home_score-g.away_score === m.home_score-m.away_score;
-  if (points === 6) return "Победитель, ошибка в одну шайбу и способ завершения";
-  if (points === 5) return error === 1 ? "Победитель и ошибка в одну шайбу"
-    : "Победитель, разница шайб и способ завершения";
-  if (points === 4) {
-    if (margin) return "Победитель и разница шайб";
-    if (pickMethod(g.finish_type) === pickMethod(m.finish_type)) return "Победитель и способ завершения";
-    return "Победитель и количество шайб у одной команды";
-  }
-  return {"0":"Не угадал","1":"Способ завершения","3":"Победитель","8":"Точный счёт","10":"Точный счёт и способ завершения"}[points] || "";
+  const error = Math.abs(g.home_score - m.home_score) + Math.abs(g.away_score - m.away_score);
+  const reasons = ["Победитель"];
+  if (error === 1) reasons.push("ошибка в одну шайбу");
+  else if (g.home_score - g.away_score === m.home_score - m.away_score) reasons.push("разница шайб");
+  else if (g.home_score === m.home_score || g.away_score === m.away_score) reasons.push("шайбы одной команды");
+  else if (error === 2) reasons.push("ошибка в две шайбы");
+  if (pickMethod(g.finish_type) === pickMethod(m.finish_type)) reasons.push("способ завершения");
+  return reasons.join(" · ");
 }
 
 function gameCard(g, compare = false) {

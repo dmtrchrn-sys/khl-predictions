@@ -45,9 +45,9 @@ with sync_playwright() as p:
         [id,{team_id:id,rank:i+1,wins:1,losses:1,played:2,points:2,last5:[]}]));
       const start_at = new Date(Date.now()+60000).toISOString();
       const game = {start_at,home_team_id:1,away_team_id:7};
-      state.matches = [{...game,id:1,status:'finished',home_score:2,away_score:1,finish_type:'reg'},
+      state.matches = [{...game,id:1,status:'finished',home_score:3,away_score:0,finish_type:'reg'},
         {...game,id:2,status:'scheduled',prediction_phase:'open'}];
-      state.predictions.set(1,{match_id:1,home_score:3,away_score:2,finish_type:'reg',points:5});
+      state.predictions.set(1,{match_id:1,home_score:4,away_score:1,finish_type:'reg',points:5});
       state.historyRows = state.matches;
       state.predictionDate = dateKey(start_at);
       $('season').textContent = CONFIG.SEASON;
@@ -77,14 +77,16 @@ with sync_playwright() as p:
         print(width, "OK")
     page.evaluate("""async () => {
       state.db.rpc = name => ({order:()=>({range:async()=>({data:[{
-        match_id:1,home_score:name==='dot_picks'?2:3,away_score:name==='dot_picks'?0:2,finish_type:'reg',points:name==='dot_picks'?6:5
+        match_id:1,home_score:3,away_score:2,finish_type:name==='dot_picks'?'reg':'ot',points:name==='dot_picks'?5:4
       }],error:null})})});
       await updateOpponents();
     }""")
     page.locator('.rival-fold summary').click(timeout=3000)
     assert page.locator('[data-opponent] .result-line').count() == 2
     assert page.locator('[data-opponent] .rival-entry:last-child').is_visible()
-    assert page.locator('.rival-entry:last-child .result-points strong').inner_text() == "6"
+    assert page.locator('.result-card .result-points strong').all_text_contents() == ["5","4","5"]
+    assert "способ завершения" in page.locator('.rival-ai .result-points').inner_text()
+    assert "способ завершения" not in page.locator('.rival-human .result-points').inner_text()
     assert page.locator(".rival-fold summary").inner_text() == "Прогнозы соперников · Жена · ИИ"
     if shots:
         page.locator('.result-card').screenshot(path=str(Path(shots) / 'dot.png'))
@@ -105,7 +107,7 @@ with sync_playwright() as p:
       const game = state.matches[0];
       for (let i=1;i<=4;i++) {
         state.matches.unshift({...game,id:10+i,start_at:dayOffset(day,-i)+'T12:00:00Z'});
-        state.predictions.set(10+i,{match_id:10+i,home_score:2,away_score:1,points:10,finish_type:'reg'});
+        state.predictions.set(10+i,{match_id:10+i,home_score:3,away_score:0,points:10,finish_type:'reg'});
       }
       state.db.rpc = () => ({order:()=>({range:async()=>({data:[{match_id:1,points:0},{match_id:12,points:8}],error:null})})});
       state.predictionDate = dayOffset(day,-1);
@@ -141,7 +143,7 @@ with sync_playwright() as p:
       for (let i=1;i<=800;i++) {
         const id=1000+i;
         state.matches.unshift({...seed,id,start_at:new Date(Date.now()-i*18000000).toISOString()});
-        state.predictions.set(id,{match_id:id,home_score:2,away_score:1,points:10,finish_type:'reg'});
+        state.predictions.set(id,{match_id:id,home_score:3,away_score:0,points:10,finish_type:'reg'});
       }
       let calls=0;
       state.db.rpc=()=>({order:()=>({range:async()=>{
