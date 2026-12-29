@@ -199,6 +199,7 @@ async function loadPublicData() {
   const liveByMatch = new Map(liveScores.map(row => [Number(row.match_id), row]));
   state.matches = matches.map(match => ({...match, live: liveByMatch.get(Number(match.id))}));
 
+  state.scheduleLoaded = true;
   updateTeamFilter();
 }
 
@@ -255,6 +256,7 @@ async function refresh() {
   state.busy = true;
 
   try {
+    await loadPublicData();
     if (restoreNick && !state.user) {
       const nick = restoreNick;
       const user = await loginByNick(nick);
@@ -263,11 +265,12 @@ async function refresh() {
         restoreNick = null;
       }
     }
-    await loadPublicData();
     await loadUserData();
     await renderCurrentTab();
     notice(syncWarning(state.matches));
   } catch (error) {
+    if (!state.scheduleLoaded) $("prediction-count").textContent = "Ожидаем соединения…";
+    else if (state.tab === "predictions" && !state.user) renderPredictions();
     notice("Не удалось загрузить данные. Проверь подключение. Повторим автоматически.", true);
   } finally {
     state.busy = false;
@@ -734,6 +737,11 @@ function renderPredictions() {
   $("prediction-today").hidden =
     selectedDate === today;
 
+  if (!state.matches.length && !state.scheduleLoaded) {
+    $("prediction-count").textContent = $("notice").classList.contains("error") ? "Ожидаем соединения…" : "Загружаем расписание…";
+    $("prediction-list").innerHTML = "";
+    return;
+  }
   const matches = availableMatches(selectedDate);
   const closed = selectedDate > today ? [] : state.matches
     .filter(m => !canPredict(m) && dateKey(m.start_at) === selectedDate)
@@ -744,7 +752,7 @@ function renderPredictions() {
       (state.user ? " · Очки за день: " + dayTotal(closed) : "");
   }
   $("prediction-list").innerHTML = matches.map(m => state.predictions.has(Number(m.id)) ? gameCard({...state.predictions.get(Number(m.id)),match:m},true) : predictionCard(m)).join("") +
-    (matches.length && closed.length ? "<h3>Приём прогнозов закрыт</h3>" : "") +
+    (matches.length && closed.length ? "<h3>Другие матчи дня</h3>" : "") +
     closed.map(g => gameCard(g,true)).join("") ||
     empty(selectedDate < today ? "На эту дату нет загруженных матчей." : "На эту дату нет доступных прогнозов.");
   updateOpponents();
@@ -1304,8 +1312,8 @@ function gameCard(g, compare = false) {
       <span class="result-team"><span>${team(m.away_team_id)}</span>${teamLogo(state.teams.get(Number(m.away_team_id)), true)}</span>
     </h3>
     <div class="result-match-status">${esc(status)}</div>
-    ${compare === true ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
-    ${resultRows(g)}
+    ${compare === true && state.predictions.has(Number(m.id)) ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
+    ${compare && !state.predictions.has(Number(m.id)) ? '<div class="muted">Приём прогнозов закрыт</div>' : resultRows(g)}
     ${compare === true && state.predictions.has(Number(m.id)) ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
   </article>`;
 }
@@ -1855,7 +1863,13 @@ async function init() {
   state.db = window.supabase.createClient(
     CONFIG.SUPABASE_URL,
     CONFIG.SUPABASE_PUBLISHABLE_KEY,
-    {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
+    {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+     global:{fetch:async (url,options)=>{
+       const controller = new AbortController();
+       const timer = setTimeout(()=>controller.abort(),15000);
+       try { return await fetch(url,{...options,signal:controller.signal}); }
+       finally { clearTimeout(timer); }
+     }}}
   );
 
   restoreNick = localStorage.getItem(nickKey);
@@ -1863,6 +1877,7 @@ async function init() {
   setInterval(() => {
     if (!document.hidden && $("notice").classList.contains("error")) refresh();
   }, 15000);
+  renderPredictions();
   await refresh();
   updateAccountButton();
 
