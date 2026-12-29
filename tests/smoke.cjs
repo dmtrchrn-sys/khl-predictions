@@ -42,9 +42,14 @@ assert.equal(run('pickMethod("reg")'), 'reg');
 const match = {status:'finished',finish_type:'so'};
 const reason = (points, finish_type) => context.pointsReason({points,finish_type,match});
 assert.equal(reason(0,'reg'), 'Не угадал');
-assert.equal(reason(5,'ot'), 'Победитель и способ завершения');
-assert.equal(reason(5,'reg'), 'Победитель и разница шайб');
-assert.equal(reason(7,'ot'), 'Победитель, разница шайб и способ завершения');
+const explain = (points,h,a,finish_type='reg') => context.pointsReason({
+  points,home_score:h,away_score:a,finish_type,match:{...match,home_score:3,away_score:1,finish_type:'reg'}
+});
+assert.match(explain(6,4,1),/одну шайбу и способ/);
+assert.match(explain(5,2,0),/разница шайб и способ/);
+assert.match(explain(5,4,1,'ot'),/одну шайбу/);
+assert.equal(explain(4,2,0,'ot'),'Победитель и разница шайб');
+assert.equal(explain(4,5,1),'Победитель и способ завершения');
 for (const points of [1,3,4,8,10]) assert.ok(reason(points,'reg'));
 run('state.matches = [{id:1,home_team_id:7,away_team_id:1,start_at:"2026-12-01",status:"finished",home_score:0,away_score:2}]; state.historyRows = [...state.matches]');
 const next = {id:2,home_team_id:1,away_team_id:7,start_at:'2026-12-28'};

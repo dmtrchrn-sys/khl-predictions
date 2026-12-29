@@ -47,13 +47,13 @@ with sync_playwright() as p:
       const game = {start_at,home_team_id:1,away_team_id:7};
       state.matches = [{...game,id:1,status:'finished',home_score:2,away_score:1,finish_type:'reg'},
         {...game,id:2,status:'scheduled',prediction_phase:'open'}];
-      state.predictions.set(1,{match_id:1,home_score:3,away_score:2,finish_type:'reg',points:7});
+      state.predictions.set(1,{match_id:1,home_score:3,away_score:2,finish_type:'reg',points:5});
       state.historyRows = state.matches;
       state.predictionDate = dateKey(start_at);
       $('season').textContent = CONFIG.SEASON;
       $('schedule-date').value = state.predictionDate;
       rankedPlayers = async () => ['Игрок','Жена'].map((username,i) =>
-        ({user_id:i+1,username,played_predictions:1,total_points:7-i,exact_predictions:0}));
+        ({user_id:i+1,username,played_predictions:1,total_points:5-i,exact_predictions:0}));
       state.db = {rpc:()=>({order:()=>({range:async()=>({data:[],error:null})})})};
     }""")
     assert not page.locator("header img").count()
@@ -77,14 +77,14 @@ with sync_playwright() as p:
         print(width, "OK")
     page.evaluate("""async () => {
       state.db.rpc = name => ({order:()=>({range:async()=>({data:[{
-        match_id:1,home_score:name==='dot_picks'?2:3,away_score:name==='dot_picks'?0:2,finish_type:'reg',points:name==='dot_picks'?5:7
+        match_id:1,home_score:name==='dot_picks'?2:3,away_score:name==='dot_picks'?0:2,finish_type:'reg',points:name==='dot_picks'?6:5
       }],error:null})})});
       await updateOpponents();
     }""")
     page.locator('.rival-fold summary').click(timeout=3000)
     assert page.locator('[data-opponent] .result-line').count() == 2
     assert page.locator('[data-opponent] .rival-entry:last-child').is_visible()
-    assert page.locator('.rival-entry:last-child .result-points strong').inner_text() == "5"
+    assert page.locator('.rival-entry:last-child .result-points strong').inner_text() == "6"
     assert page.locator(".rival-fold summary").inner_text() == "Прогнозы соперников · Жена · ИИ"
     if shots:
         page.locator('.result-card').screenshot(path=str(Path(shots) / 'dot.png'))
@@ -115,7 +115,7 @@ with sync_playwright() as p:
     assert page.evaluate("document.activeElement.id") == "match-2"
     page.locator('button[data-tab="leaderboard"]').click()
     page.locator('.duel-numbers').wait_for(timeout=3000)
-    assert page.locator('.duel-numbers b').inner_text() == "7 : 0"
+    assert page.locator('.duel-numbers b').inner_text() == "5 : 0"
     page.locator('.duel-day button').first.click()
     assert page.locator('.duel-numbers b').inner_text() == "10 : —"
     assert page.locator('.duel-history polyline').get_attribute('points').count(' ') == 4

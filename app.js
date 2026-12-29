@@ -1286,9 +1286,18 @@ function dayTotal(games) {
 function pointsReason(g) {
   if (g.points == null || g.match?.status !== "finished") return "";
   const points = Number(g.points);
-  if (points === 5) return pickMethod(g.finish_type) === pickMethod(g.match.finish_type)
-    ? "Победитель и способ завершения" : "Победитель и разница шайб";
-  return {"0":"Не угадал","1":"Способ завершения","3":"Победитель","4":"Победитель и количество шайб у одной команды","7":"Победитель, разница шайб и способ завершения","8":"Точный счёт","10":"Точный счёт и способ завершения"}[points] || "";
+  const m = g.match;
+  const error = Math.abs(g.home_score-m.home_score) + Math.abs(g.away_score-m.away_score);
+  const margin = g.home_score-g.away_score === m.home_score-m.away_score;
+  if (points === 6) return "Победитель, ошибка в одну шайбу и способ завершения";
+  if (points === 5) return error === 1 ? "Победитель и ошибка в одну шайбу"
+    : "Победитель, разница шайб и способ завершения";
+  if (points === 4) {
+    if (margin) return "Победитель и разница шайб";
+    if (pickMethod(g.finish_type) === pickMethod(m.finish_type)) return "Победитель и способ завершения";
+    return "Победитель и количество шайб у одной команды";
+  }
+  return {"0":"Не угадал","1":"Способ завершения","3":"Победитель","8":"Точный счёт","10":"Точный счёт и способ завершения"}[points] || "";
 }
 
 function gameCard(g, compare = false) {
