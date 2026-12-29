@@ -1564,5 +1564,13 @@ dialog .report-back::before, [data-back-board]::before {
 #prediction-list .result-team .small-logo {width:48px;height:48px}
 #prediction-list .comparison-owner,#prediction-list .rival-fold>summary.comparison-rival {display:flex;align-items:center;min-height:44px;margin:10px 0 6px;padding:10px 13px;border:0;border-radius:14px;background:#4ed6cf18;color:#9af1e9;font-size:13px;line-height:1.35}
 
-#prediction-list .dot-forecast {margin-top:12px;padding-top:4px;border-top:1px solid #bceaff21}
-#prediction-list .dot-forecast .comparison-owner {color:#d6caff;background:#b799ff17}
+
+#prediction-list .rival-entry + .rival-entry {margin-top:8px}
+
+#prediction-list .rival-human { --pick-tone:#d7bdff; --pick-glass:#ac83ef1c; }
+#prediction-list .rival-ai { --pick-tone:#ffda95; --pick-glass:#ffc47617; }
+#prediction-list .rival-entry .result-line .player-prediction {
+  background:var(--pick-glass); border:1px solid color-mix(in srgb,var(--pick-tone) 32%,transparent);
+  color:var(--pick-tone);
+}
+#prediction-list .rival-entry .player-prediction b {color:var(--pick-tone)}

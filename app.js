@@ -796,19 +796,15 @@ async function updateOpponents() {
     for (const slot of slots) {
       const id = Number(slot.dataset.opponent), match = games.get(id);
       if (!match) continue;
-      if (slot.hasAttribute("data-closed")) { const summary = slot.parentElement.querySelector("summary"); if (summary && rivals.length === 1) summary.textContent = `Прогноз соперника · ${rivals[0].name}`; }
-      slot.innerHTML = rivals.map(({name,picks}) => {
-        const p = picks.get(id);
-        if (slot.hasAttribute("data-closed")) return resultRows({...p,match},name);
-        return p ? `<div>${esc(name)} · <b>${esc(p.home_score)}:${esc(p.away_score)}</b> · ${esc(METHODS[pickMethod(p.finish_type)] || "—")}</div>` : "";
-      }).join("");
+      const entries = rivals.map(({name,picks})=>({name,pick:picks.get(id)}));
       const forecast = dot.get(id);
-      if (forecast && state.predictions.has(id)) {
-        slot.insertAdjacentHTML("beforeend", `<div class="dot-forecast">
-          <div class="comparison-owner">Dot · ИИ вне зачёта</div>
-          ${resultRows({...forecast,match})}
-        </div>`);
-      }
+      if (forecast && state.predictions.has(id)) entries.push({name:"ИИ",pick:forecast});
+      const summary = slot.parentElement.querySelector("summary");
+      const heading = entries.length > 1 ? "Прогнозы соперников" : "Прогноз соперника";
+      summary.textContent = [heading,...entries.map(entry=>entry.name)].join(" · ");
+      slot.innerHTML = entries.map(({name,pick}) =>
+         '<div class="rival-entry '+(pick === forecast && forecast ? 'rival-ai' : 'rival-human')+'">'+resultRows({...pick,match},name)+'</div>'
+      ).join("");
     }
   } catch {
     if (current()) slots.forEach(slot => { slot.textContent = "Прогноз соперника недоступен"; });
@@ -1323,7 +1319,7 @@ function resultRows(g, opponent = "") {
   const ongoing = m.status === "live" || (m.status === "scheduled" && m.prediction_phase === "closed");
   const points = g.points == null ? "—" : String(Number(g.points));
   return `    <div class="player-line result-line">
-      <div class="player-prediction">Прогноз<b>${g.home_score != null ? score(g) : "—"}</b></div>
+      <div class="player-prediction">${opponent ? esc(opponent) : "Прогноз"}<b>${g.home_score != null ? score(g) : "—"}</b></div>
       <div class="result-points ${g.points == null ? "" : Number(g.points)>0 ? "result-points--win" : "result-points--zero"}">
         <span class="points-label">Очки</span><strong>${missing ? "—" : ongoing ? "Матч в процессе" : m.status === "scheduled" ? ("Прогноз зафиксирован") : esc(points)}</strong>${reason ? `<span>${esc(reason)}</span>` : ""}
       </div>

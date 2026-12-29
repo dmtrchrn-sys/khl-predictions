@@ -83,9 +83,9 @@ with sync_playwright() as p:
     }""")
     page.locator('.rival-fold summary').click(timeout=3000)
     assert page.locator('[data-opponent] .result-line').count() == 2
-    assert page.locator('[data-opponent] .dot-forecast').is_visible()
-    assert page.locator('.dot-forecast .result-points strong').inner_text() == "5"
-    assert page.locator('.dot-forecast').count() == 1
+    assert page.locator('[data-opponent] .rival-entry:last-child').is_visible()
+    assert page.locator('.rival-entry:last-child .result-points strong').inner_text() == "5"
+    assert page.locator(".rival-fold summary").inner_text() == "Прогнозы соперников · Жена · ИИ"
     if shots:
         page.locator('.result-card').screenshot(path=str(Path(shots) / 'dot.png'))
     # Exercise cross-day navigation with real controls and synthetic RPC results.
