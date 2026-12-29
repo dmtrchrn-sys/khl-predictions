@@ -17,7 +17,7 @@ assert.equal(manifest.start_url, './');
 for (const {src} of manifest.icons) assert.ok(fs.existsSync(path.join(root, src)), src);
 const stub = {addEventListener() {}};
 const context = vm.createContext({
-  window: {confirm:()=>true}, document: {...stub, getElementById(id) {
+  window: {}, document: {...stub, getElementById(id) {
     assert.ok(ids.includes(id), 'Missing #' + id);
     return stub;
   }}
@@ -68,14 +68,18 @@ run(`(async () => {
   state.tab = 'schedule';
   state.matches = [{id:8,status:'scheduled',start_at:new Date(Date.now()+60000)}];
   state.drafts.set(8,{home:3,away:2,method:'reg'});
+  let calls = 0;
   let finish;
   state.db = {rpc(name) {
+    if (name === 'game_save') calls++;
     if (name === 'game_save') return {data:{match_id:8,home_score:3,away_score:2,finish_type:'reg'}};
     return {order:()=>({range:()=>new Promise(resolve=>{finish=resolve})})};
   }};
   syncCard = () => {};
   const pending = loadUserData();
+  await Promise.all([savePrediction(8),savePrediction(8)]);
   await savePrediction(8);
+  if (calls !== 1) throw Error("Duplicate submission");
   finish({data:[]});
   await pending;
   return state.predictions.get(8)?.home_score;

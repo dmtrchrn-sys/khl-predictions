@@ -486,13 +486,13 @@ function predictionCard(match) {
 
 // Exact closing time depends on the live feed, including stoppages.
 function deadlineLabel(m, now = Date.now()) {
-  if (m.prediction_phase === "break") return "Первый перерыв · одна попытка до 2-го периода";
-  if (m.prediction_phase === "first") return "Идёт 1-й период · одна попытка до начала 2-го";
+  if (m.prediction_phase === "break") return "Первый перерыв";
+  if (m.prediction_phase === "first") return "Идёт 1-й период";
   const minutes = Math.ceil((Date.parse(m.start_at) - now) / 60000);
   if (minutes <= 0 || m.status === "live") return "Ждём данные о периоде · приём до начала 2-го";
   const time = minutes >= 1440 ? Math.floor(minutes/1440)+" д "+Math.floor(minutes%1440/60)+" ч"
     : (minutes >= 60 ? Math.floor(minutes/60)+" ч " : "") + minutes%60+" мин";
-  return "До матча " + time + " · одна попытка";
+  return "До матча " + time;
 }
 
 function nextMissing(now = new Date()) {
@@ -835,7 +835,7 @@ async function savePrediction(id) {
     return;
   }
 
-  if (state.saving.has(id)) return;
+  if (lockControls(id)) return;
 
   const match = state.matches.find(m => Number(m.id) === id);
   const draft = { ...getDraft(id) };
@@ -868,8 +868,6 @@ async function savePrediction(id) {
   }
 
   const userId = state.user.id;
-  if (state.predictions.has(id)) return;
-  if (!window.confirm("Сохранить " + draft.home + ":" + draft.away + " · " + METHODS[draft.method] + "? Изменить прогноз нельзя.")) return;
   state.saving.add(id);
   syncCard(id);
   try {
