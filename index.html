@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="winter21-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=21">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=dotbattle22">
+  <link rel="stylesheet" href="style.css?v=season22">
 </head>
 <body>
 
@@ -32,13 +32,12 @@
 </header>
 
 <nav class="navigation" aria-label="Разделы игры">
-  <button data-tab="schedule">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5M16.5 3v5M3.5 10h17M7.5 14h2M14.5 14h2M7.5 17.5h2"/></svg>
-    <span class="wide-label">Матчи</span><span class="phone-label">Матчи</span>
+  <button data-tab="inside"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3c1 6 2 7 8 8-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-8Zm9 0v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></svg>
+    <span class="wide-label">ИИнсайд</span><span class="phone-label">ИИнсайд</span>
   </button>
-  <button data-tab="standings">
+  <button data-tab="season-page">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="11.5" width="4" height="8.5" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16.5" y="8" width="4" height="12" rx="1"/><path d="M2.5 20h19"/></svg>
-    <span class="wide-label">Таблица КХЛ</span><span class="phone-label">Таблица</span>
+    <span class="wide-label">Сезон</span><span class="phone-label">Сезон</span>
   </button>
   <button data-tab="predictions" class="active" aria-current="page">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none"/></svg>
@@ -95,8 +94,15 @@
 <div id="prediction-list"></div>
   </section>
 
-  <section id="schedule" class="page" hidden>
-    <h2>Расписание матчей</h2>
+  <section id="inside" class="page" hidden>
+    <h2>ИИнсайд</h2>
+    <div id="inside-feed"></div>
+  </section>
+
+  <section id="season-page" class="page" hidden>
+    <h2>Сезон</h2>
+    <details class="season-section" id="schedule">
+      <summary>Матчи</summary>
     <div class="schedule-controls">
       <div class="schedule-date-controls">
         <button type="button" id="prev-day" class="schedule-arrow" aria-label="Предыдущий день"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -113,10 +119,9 @@
     </div>
 
     <div id="schedule-list"></div>
-  </section>
-
-  <section id="standings" class="page" hidden>
-    <h2>Турнирная таблица КХЛ</h2>
+  </details>
+    <details class="season-section" id="standings">
+      <summary>Таблица КХЛ</summary>
     <div class="segmented" id="conference-selector">
       <button aria-pressed="true" data-conference="west" class="active">Запад</button>
       <button aria-pressed="false" data-conference="east">Восток</button>
@@ -126,6 +131,7 @@
       И — игры, В — победы, П — поражения, О — очки.
       Победы и поражения учитывают ОТ и буллиты.
     </p>
+  </details>
   </section>
 
   <section id="leaderboard" class="page" hidden>
@@ -186,7 +192,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=periodonly22"></script>
+<script src="app.js?v=season22"></script>
 
 </body>
 </html>

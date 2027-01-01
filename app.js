@@ -1704,16 +1704,68 @@ async function applySession(session) {
 
 // Навигация
 
+function renderInside() {
+  const feed = $("inside-feed");
+  const name = id => esc(state.teams.get(Number(id))?.name || "Команда");
+  const pair = m => name(m.home_team_id)+" — "+name(m.away_team_id);
+  const done = state.matches.filter(m=>m.status==="finished" && m.home_score!=null && m.away_score!=null)
+    .sort((x,y)=>Date.parse(y.start_at)-Date.parse(x.start_at));
+  const upcoming = state.matches.filter(m=>m.status==="scheduled" && Date.parse(m.start_at)>Date.now())
+    .sort((x,y)=>Date.parse(x.start_at)-Date.parse(y.start_at));
+  const live = state.matches.filter(m=>m.status!=="finished" && m.live && Date.now()-Date.parse(m.live.observed_at)<900000);
+  const cards = [];
+  function card(label,title,body) {
+    cards.push('<article class="card insight"><div class="insight-tag">'+label+'</div><h3>'+title+'</h3>'+body+'</article>');
+  }
+  function result(m,score,note) {
+    return '<button class="insight-game" data-match-details="'+Number(m.id)+'"><span>'+pair(m)+'<small>'+esc(note)+'</small></span><b>'+esc(score.home_score+":"+score.away_score)+'</b></button>';
+  }
+  if(live.length) card("LIVE","На льду",live.map(m=>result(m,m.live,gamePeriod(m.live.period))).join(""));
+  if(upcoming.length) {
+    const next = upcoming[0], day = dateKey(next.start_at);
+    const games = upcoming.filter(m=>dateKey(m.start_at)===day);
+    const form = id => {
+      const rows = state.stats.get(Number(id))?.last5 || [];
+      return rows.length ? rows.filter(g=>g.result==="W").length+" из "+rows.length : "—";
+    };
+    const preview = games.map(m=>{
+      const h=m.home_team_id, a=m.away_team_id;
+      const last = done.find(g=>[g.home_team_id,g.away_team_id].includes(h)&&[g.home_team_id,g.away_team_id].includes(a));
+      const meeting = last ? '<small>Последняя встреча · '+name(last.home_team_id)+' '+Number(last.home_score)+':'+Number(last.away_score)+' '+name(last.away_team_id)+'</small>' : "";
+      return '<div class="insight-preview"><b>'+pair(m)+'</b><time>'+timeLabel(m.start_at)+'</time><small>Победы в последних играх · '+form(h)+' / '+form(a)+'</small>'+meeting+'</div>';
+    }).join("");
+    card("Перед матчами · МСК",dateLabel(next.start_at),preview);
+  }
+  if(done.length){
+    const day=dateKey(done[0].start_at), games=done.filter(m=>dateKey(m.start_at)===day);
+    const total=games.reduce((s,m)=>s+Number(m.home_score)+Number(m.away_score),0);
+    const extra=games.filter(m=>["ot","so"].includes(m.finish_type)).length;
+    card("Итоги · "+dateLabel(done[0].start_at),"Матчей — "+games.length+" · Шайб — "+total,
+      '<p>За пределами основного времени — '+extra+'</p>'+games.map(m=>result(m,m,RESULT_METHODS[m.finish_type]||"Завершён")).join(""));
+  }
+  const streaks=[];
+  for(const [id,s] of state.stats){
+    const form=s.last5||[];
+    if(form.length!==5) continue;
+    const wins=form.filter(g=>g.result==="W").length;
+    if(wins>=4) streaks.push([id,wins]);
+  }
+  if(streaks.length)card("Форма команд","Четыре и больше побед за пять игр",streaks.sort((x,y)=>y[1]-x[1]).map(([id,n])=>'<div class="insight-preview"><b>'+name(id)+'</b><time>'+n+' / 5</time></div>').join(""));
+  const html=cards.join("")||empty("Сводка появится после загрузки матчей.");
+  if(feed.innerHTML!==html)feed.innerHTML=html;
+}
+
 async function renderCurrentTab() {
 
   switch (state.tab) {
     case "predictions":
       renderPredictions();
       break;
-    case "schedule":
-      renderSchedule();
+    case "inside":
+      renderInside();
       break;
-    case "standings":
+    case "season-page":
+      renderSchedule();
       renderStandings();
       break;
     case "leaderboard":

@@ -60,7 +60,7 @@ with sync_playwright() as p:
     for width in [320, 375, 390, 430, 1366]:
         page.set_viewport_size({"width": width, "height": 820})
         assert page.locator("header h1").evaluate("el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().width <= innerWidth")
-        for tab in ["schedule", "standings", "leaderboard", "profile", "predictions"]:
+        for tab in ["inside", "season-page", "leaderboard", "profile", "predictions"]:
             page.locator(f'button[data-tab="{tab}"]').click(timeout=3000)
             page.locator(f"#{tab}").wait_for(state="visible", timeout=3000)
             page.evaluate("window.scrollTo(0,0)")
@@ -70,6 +70,12 @@ with sync_playwright() as p:
               (el.scrollWidth > el.clientWidth + 1 ||
               (el !== document.documentElement && el.scrollHeight > el.clientHeight + 1)))
               .map(el=>el.id || el.className || el.tagName)""")
+            if tab == "season-page":
+                for section in ["schedule", "standings"]:
+                    page.locator(f"#{section} > summary").click()
+                    assert page.locator(f"#{section}").evaluate("el => el.open")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                page.evaluate("document.querySelectorAll('.season-section').forEach(el=>el.open=false)")
             assert not bad, (width, tab, bad)
             if shots:
                 page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
@@ -154,7 +160,7 @@ with sync_playwright() as p:
       showTab('leaderboard');
       await new Promise(resolve=>setTimeout(resolve,0));
       for(let i=0;i<10;i++) {
-        for(const tab of ['standings','schedule','predictions','profile','leaderboard']) showTab(tab);
+        for(const tab of ['season-page','inside','predictions','profile','leaderboard']) showTab(tab);
       }
       showTab('predictions');
       await new Promise(resolve=>setTimeout(resolve,200));
