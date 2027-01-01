@@ -180,5 +180,51 @@ with sync_playwright() as p:
     }""")
     assert result == ['predictions',1,0,1,True], result
     print("Rapid navigation OK",result)
+    # One post per date, clear facts, and stable details across data refresh.
+    page.set_viewport_size({"width":320,"height":820})
+    dates = page.evaluate("""() => {
+      const today = dateKey();
+      const at = (day,time="12:00") => day+"T"+time+":00+03:00";
+      const game = (id,day,status,extra={}) => ({id,home_team_id:1,away_team_id:7,start_at:at(day),status,...extra});
+      const yesterday=dayOffset(today,-1),tomorrow=dayOffset(today,1);
+      state.matches = [
+        game(1,today,"finished",{home_score:3,away_score:2,finish_type:"ot"}),
+        game(2,today,"finished",{home_score:0,away_score:4,finish_type:"reg"}),
+        {...game(3,today,"live"),start_at:new Date().toISOString(),live:{period:2,home_score:1,away_score:1,observed_at:new Date().toISOString()}},
+        game(4,tomorrow,"scheduled"),
+        game(5,dayOffset(today,2),"scheduled")
+      ];
+      state.historyRows = state.matches.concat(Array.from({length:10},(_,i)=>
+        game(10+i,dayOffset(today,-i-1),"finished",{home_score:2,away_score:1,finish_type:"reg"})));
+      state.scheduleLoaded = true;
+      showTab("inside");
+      return {today,yesterday,tomorrow};
+    }""")
+    current = page.locator(f'[data-inside-day="{dates["today"]}"]')
+    assert current.evaluate("el=>el.open")
+    assert current.get_by_text("Цифры дня",exact=True).is_visible()
+    assert current.get_by_text("Главные события",exact=True).is_visible()
+    assert current.locator(".inside-match").count() == 3
+    assert current.locator(".inside-match.live").count() == 1
+    assert current.locator(".inside-metrics b").all_text_contents() == ["2","9","1"]
+    assert current.get_by_text("Матчи дня",exact=True).is_visible()
+    assert page.locator("[data-inside-day]").evaluate_all("els=>new Set(els.map(el=>el.dataset.insideDay)).size===els.length")
+    # Days without a report stay collapsed; opening upcoming reveals actual pre-game form.
+    future = page.locator(f'[data-inside-day="{dates["tomorrow"]}"]')
+    assert not future.evaluate("el=>el.open")
+    future.locator("summary").click()
+    assert future.get_by_text("Перед матчами",exact=True).is_visible()
+    assert future.locator(".inside-form").count() == 1
+    current.locator("summary").click()
+    page.evaluate("renderInside()")
+    assert not current.evaluate("el=>el.open") and future.evaluate("el=>el.open")
+    page.locator('[data-inside-more="past"]').click()
+    assert page.locator('[data-inside-day]').count() == 12
+    assert not current.evaluate("el=>el.open") and future.evaluate("el=>el.open")
+    current.locator("summary").click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    if shots:
+        page.screenshot(path=str(Path(shots) / "inside-digest.png"),full_page=True)
+    print("Daily digest OK")
     browser.close()
 assert not errors, errors
