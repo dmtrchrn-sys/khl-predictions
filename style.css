@@ -1574,3 +1574,16 @@ dialog .report-back::before, [data-back-board]::before {
   color:var(--pick-tone);
 }
 #prediction-list .rival-entry .player-prediction b {color:var(--pick-tone)}
+
+.ai-season{margin-top:10px}
+.ai-range{margin:0 0 17px}
+.duel-history .duel-numbers+p{margin-bottom:10px}
+.ai-report{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;border:1px solid #8de7e638;background:linear-gradient(110deg,#53dac016,#9db6ff0d);box-shadow:inset 0 1px #ffffff0c;border-radius:14px;padding:9px 12px;color:#c3d6e8;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:normal}
+.ai-report span,.ai-report strong{white-space:nowrap}
+.ai-report b{color:#f0faff}
+.ai-report strong,.ai-report .ai-title{color:#92f5e6;font-weight:700}
+@media(max-width:560px){
+ .ai-report{display:grid;grid-template-columns:1fr 1fr auto;gap:4px 8px;text-align:left;font-size:12px;padding:7px 11px}
+ .ai-title,.ai-empty{grid-column:1/-1}
+ .ai-report strong{font-size:14px}
+}

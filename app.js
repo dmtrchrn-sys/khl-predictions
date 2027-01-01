@@ -611,10 +611,48 @@ function periodLabel(start, mode) {
 }
 
 let duelDate = null;
+function dotPicks(user) {
+  return sharedRead("dot:"+user.id, () =>
+      readAll(()=>state.db.rpc("dot_picks",{nick:user.username}).order("match_id")));
+}
+
+function aiReport(rows, start, mode) {
+  const title = start ? "ИИ · твои матчи" : "ИИ · сезон по твоим матчам";
+  const list = rows?.filter(p=>!start || periodStart(p.day,mode)===start);
+  const score = list?.reduce((sum,p)=>sum+p.points,0);
+  const exact = list?.filter(p=>p.points===8||p.points===10).length;
+  const metrics = list?.length
+    ? `<span>Прогнозы <b>${list.length}</b></span><span>Точные <b>${exact}</b></span><strong>${score} очк.</strong>`
+    : `<span class="ai-empty">${rows===null?"Нет связи":rows?"Нет расчётов":"Загрузка…"}</span>`;
+  return `<div class="ai-report"><span class="ai-title">${title}</span>${metrics}</div>`;
+}
+
 async function showDuel(panel, pair, version) {
   const user = state.user;
   const valid = () => state.tab === "leaderboard" && boardVersion === version && state.user === user && panel.isConnected && !playerView;
   try {
+    const seasonBox = panel.parentElement.querySelector(".ai-season");
+    let aiRows;
+    const updateAI = () => {
+      if (!valid()) return;
+      seasonBox.innerHTML = aiReport(aiRows);
+      const box = panel.querySelector(".ai-range");
+      if (box) box.innerHTML = aiReport(aiRows,box.dataset.start,duelPeriod);
+    };
+    updateAI();
+    setTimeout(()=>{
+      if (!valid()) return;
+      dotPicks(user).then(picks=>{
+      if (!valid()) return;
+      const games = new Map(state.matches.map(m=>[Number(m.id),m]));
+      aiRows = picks.flatMap(p=>{
+        const m = games.get(Number(p.match_id));
+        return m?.status==="finished" && p.points!=null && state.predictions.has(Number(m.id))
+          ? [{day:dateKey(m.start_at),points:Number(p.points)}] : [];
+      });
+      updateAI();
+      }).catch(()=>{aiRows=null;updateAI()});
+    },150);
     const rows = await Promise.all(pair.map(p => p.user_id === user.id ? [...state.predictions.values()]
       : playerPicks(user,p.user_id)));
     if (!valid()) return;
@@ -642,6 +680,7 @@ async function showDuel(panel, pair, version) {
           <strong aria-live="polite">${periodLabel(d.start,duelPeriod)}</strong><button aria-label="Следующий период" ${i===days.length-1?"disabled":""}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
           <div class="duel-numbers"><span>${names[0]}</span><b>${d.a??"—"} : ${d.b??"—"}</b><span>${names[1]}</span></div>
           <p>${delta ? names[delta>0?0:1]+" +"+Math.abs(delta)+" за "+({day:"день",week:"неделю",month:"месяц"})[duelPeriod] : "Поровну"}</p>
+          <div class="ai-range" data-start="${d.start}">${aiReport(aiRows,d.start,duelPeriod)}</div>
           <h3>Отрыв с начала сезона</h3>
           <small>Выше нуля — ${names[0]}, ниже — ${names[1]}</small>
           <svg viewBox="0 0 300 96" role="img" aria-label="Разница очков за сезон. На выбранную дату: ${lead}">
@@ -791,8 +830,7 @@ async function updateOpponents() {
   try {
     const players = await rankedPlayers(user.id);
     if (!current() || !players) return;
-    const dotRequest = sharedRead("dot:"+user.id, () =>
-      readAll(()=>state.db.rpc("dot_picks",{nick:user.username}).order("match_id"))).catch(()=>[]);
+    const dotRequest = dotPicks(user).catch(()=>[]);
     const rivals = await Promise.all(players.filter(p => p.user_id !== user.id).map(async player => {
       const rows = await playerPicks(user,player.user_id);
       return {name:player.username, picks:new Map(rows.map(p => [Number(p.match_id),p]))};
@@ -1536,6 +1574,9 @@ async function renderLeaderboard() {
     const panel = document.createElement("section");
     panel.className = "card duel-history";
     panel.textContent = "Сравниваем результаты…";
+    const seasonBox = document.createElement("div");
+    seasonBox.className = "ai-season";
+    element.querySelector(".duel-card").after(seasonBox);
     element.append(panel);
     showDuel(panel, [left,right], version);
   }
