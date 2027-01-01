@@ -1787,6 +1787,10 @@ function showTab(tab) {
   if (state.tab !== tab) {
     state.rivalsVersion++;
     boardVersion++;
+    if (tab === "season-page") {
+      $("schedule").open = false;
+      $("standings").open = true;
+    }
   }
   state.tab = tab;
 

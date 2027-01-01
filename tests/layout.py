@@ -77,7 +77,16 @@ with sync_playwright() as p:
                     page.locator(f"#{section} > summary").click()
                     assert page.locator(f"#{section}").evaluate("el => el.open")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-                page.evaluate("document.getElementById('schedule').open=false")
+                # Explicitly close standings and leave schedule open.
+                page.locator("#standings > summary").click()
+                assert not page.locator("#standings").evaluate("el => el.open")
+                page.evaluate("renderCurrentTab()")
+                assert not page.locator("#standings").evaluate("el => el.open")
+                assert page.locator("#schedule").evaluate("el => el.open")
+                page.locator('button[data-tab="inside"]').click()
+                page.locator('button[data-tab="season-page"]').click()
+                assert page.locator("#standings").evaluate("el => el.open")
+                assert not page.locator("#schedule").evaluate("el => el.open")
             assert not bad, (width, tab, bad)
             if shots:
                 page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
