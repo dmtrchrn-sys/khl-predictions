@@ -71,11 +71,13 @@ with sync_playwright() as p:
               (el !== document.documentElement && el.scrollHeight > el.clientHeight + 1)))
               .map(el=>el.id || el.className || el.tagName)""")
             if tab == "season-page":
-                for section in ["schedule", "standings"]:
+                assert page.locator("#standings").evaluate("el => el.open")
+                assert not page.locator("#schedule").evaluate("el => el.open")
+                for section in ["schedule"]:
                     page.locator(f"#{section} > summary").click()
                     assert page.locator(f"#{section}").evaluate("el => el.open")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-                page.evaluate("document.querySelectorAll('.season-section').forEach(el=>el.open=false)")
+                page.evaluate("document.getElementById('schedule').open=false")
             assert not bad, (width, tab, bad)
             if shots:
                 page.screenshot(path=str(Path(shots) / f"{width}-{tab}.png"), full_page=True)
