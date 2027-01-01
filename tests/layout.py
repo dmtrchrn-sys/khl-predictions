@@ -87,7 +87,7 @@ with sync_playwright() as p:
     assert page.locator('.result-card .result-points strong').all_text_contents() == ["5","4","5"]
     assert "способ завершения" in page.locator('.rival-ai .result-points').inner_text()
     assert "способ завершения" not in page.locator('.rival-human .result-points').inner_text()
-    assert page.locator(".rival-fold summary").inner_text() == "Прогнозы соперников · Жена · ИИ"
+    assert page.locator(".rival-fold summary").inner_text() == "Прогнозы соперников"
     if shots:
         page.locator('.result-card').screenshot(path=str(Path(shots) / 'dot.png'))
     # Exercise cross-day navigation with real controls and synthetic RPC results.

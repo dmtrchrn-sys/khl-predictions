@@ -845,9 +845,6 @@ async function updateOpponents() {
       const entries = rivals.map(({name,picks})=>({name,pick:picks.get(id)}));
       const forecast = dot.get(id);
       if (forecast && state.predictions.has(id)) entries.push({name:"ИИ",pick:forecast});
-      const summary = slot.parentElement.querySelector("summary");
-      const heading = entries.length > 1 ? "Прогнозы соперников" : "Прогноз соперника";
-      summary.textContent = [heading,...entries.map(entry=>entry.name)].join(" · ");
       slot.innerHTML = entries.map(({name,pick}) =>
          '<div class="rival-entry '+(pick === forecast && forecast ? 'rival-ai' : 'rival-human')+'">'+resultRows({...pick,match},name)+'</div>'
       ).join("");
@@ -1363,7 +1360,7 @@ function gameCard(g, compare = false) {
     <div class="result-match-status">${esc(status)}</div>
     ${compare === true && state.predictions.has(Number(m.id)) ? `<div class="comparison-owner">Твой прогноз</div>` : ""}
     ${compare && !state.predictions.has(Number(m.id)) ? '<div class="muted">Приём прогнозов закрыт</div>' : resultRows(g)}
-    ${compare === true && state.predictions.has(Number(m.id)) ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогноз соперника</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
+    ${compare === true && state.predictions.has(Number(m.id)) ? `<details class="rival-fold" data-rival-fold="${Number(m.id)}" ${state.openRivals.has(Number(m.id)) ? "open" : ""}><summary class="comparison-rival">Прогнозы соперников</summary><div data-closed data-opponent="${Number(m.id)}"></div></details>` : ""}
   </article>`;
 }
 
