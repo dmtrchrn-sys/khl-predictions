@@ -617,7 +617,7 @@ function dotPicks(user) {
 }
 
 function aiReport(rows, start, mode) {
-  const title = start ? "ИИ · твои матчи" : "ИИ · сезон по твоим матчам";
+  const title = "ИИ · твои матчи";
   const list = rows?.filter(p=>!start || periodStart(p.day,mode)===start);
   const score = list?.reduce((sum,p)=>sum+p.points,0);
   const exact = list?.filter(p=>p.points===8||p.points===10).length;
@@ -631,11 +631,11 @@ async function showDuel(panel, pair, version) {
   const user = state.user;
   const valid = () => state.tab === "leaderboard" && boardVersion === version && state.user === user && panel.isConnected && !playerView;
   try {
-    const seasonBox = panel.parentElement.querySelector(".ai-season");
+
     let aiRows;
     const updateAI = () => {
       if (!valid()) return;
-      seasonBox.innerHTML = aiReport(aiRows);
+
       const box = panel.querySelector(".ai-range");
       if (box) box.innerHTML = aiReport(aiRows,box.dataset.start,duelPeriod);
     };
@@ -1571,9 +1571,9 @@ async function renderLeaderboard() {
     const panel = document.createElement("section");
     panel.className = "card duel-history";
     panel.textContent = "Сравниваем результаты…";
-    const seasonBox = document.createElement("div");
-    seasonBox.className = "ai-season";
-    element.querySelector(".duel-card").after(seasonBox);
+
+
+
     element.append(panel);
     showDuel(panel, [left,right], version);
   }
