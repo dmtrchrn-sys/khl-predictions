@@ -1719,3 +1719,11 @@ dialog .report-back::before, [data-back-board]::before {
 [data-day-leaders] .inside-fact{border-color:#edcc8f}
 [data-day-leaders] .inside-fact>b{color:#f7dba6}
 .inside-form-card>b{min-height:2.6em}
+.daily-news{margin-top:13px;border-radius:13px;border:1px solid #84dbdb36;background:#75dfda09;overflow:hidden}
+.daily-news>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:0 15px 0 12px;min-height:44px;font-size:14px;color:#a1f1e5;font-weight:650}
+.daily-news>summary::-webkit-details-marker{display:none}
+.daily-news[open] .inside-match-chevron{transform:rotate(225deg);margin-top:6px}
+.daily-news a,.news-list p{display:block;margin:0 12px;padding:11px 0;border-top:1px solid #abcfe924;color:#e6f1fc;text-decoration:none;font-size:13px;line-height:1.42;overflow-wrap:anywhere}
+.news-list small{display:block;color:#adccdc;margin-bottom:4px;font-size:11px}
+.daily-news .news-source{color:#95ecdf;font-size:12px}
+.daily-news a:hover span{text-decoration:underline}

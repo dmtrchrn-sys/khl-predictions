@@ -199,6 +199,10 @@ with sync_playwright() as p:
       state.scheduleLoaded = true;
       window.reportCalls = [];
       state.db.functions = {invoke: async (fn,{body}) => {
+        if(fn==="khl-news")return {data:{rows:[
+          {path:"/news/"+today.replaceAll("-","/")+"/1.html",title:"Новость <КХЛ>"},
+          {path:"javascript:alert(1)",title:"Invalid"}
+        ]}};
         if(fn!=="khl-details")throw Error("Unexpected function");
         reportCalls.push(body.games.map(g=>g.match));
         await new Promise(resolve=>setTimeout(resolve,40));
@@ -248,6 +252,13 @@ with sync_playwright() as p:
     future = page.locator(f'[data-inside-day="{dates["tomorrow"]}"]')
     assert not future.evaluate("el=>el.open")
     future.locator(":scope > summary").click()
+    news=future.locator(".daily-news")
+    assert not news.evaluate("el=>el.open")
+    news.locator("summary").click()
+    news.get_by_text("Новость <КХЛ>",exact=False).wait_for(timeout=3000)
+    assert news.locator(".news-list a").count()==1
+    if shots:
+        news.screenshot(path=str(Path(shots) / "news.png"))
     game=future.locator('[data-inside-match="4"]')
     assert not game.evaluate("el=>el.open")
     game.locator(":scope > summary").click()
@@ -268,6 +279,7 @@ with sync_playwright() as p:
       Object.assign(match,{status:"finished",home_score:3,away_score:2,finish_type:"reg"});
       renderInside();
     }""")
+    assert news.evaluate("el=>el.open")
     assert game.evaluate("el=>el.open") and first.evaluate("el=>el.open")
     assert game.get_by_text("Итог матча",exact=True).is_visible()
     assert not game.get_by_text("Форма команд",exact=True).count()

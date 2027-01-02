@@ -1892,10 +1892,44 @@ document.addEventListener("toggle",event=>{
   if(event.target instanceof HTMLDetailsElement&&event.target.open&&
       (event.target.hasAttribute("data-inside-match")||event.target.hasAttribute("data-inside-day")))insideLoadReports();
 },true);
+let newsUntil=0,newsLoading=false,newsFailed=false;
+const newsItems=new Map();
+function paintNews(){
+  const today=dateKey();
+  for(const el of document.querySelectorAll("#inside-feed .daily-news[open]")){
+    const day=el.closest("[data-inside-day]").dataset.insideDay;
+    const rows=[...newsItems.values()].filter(x=>x.day<=today&&(day>today?x.day>=dayOffset(today,-3):x.day===day))
+      .sort((a,b)=>b.path.localeCompare(a.path)).slice(0,5);
+    const links=rows.map(x=>'<a href="https://www.khl.ru'+x.path+'" target="_blank" rel="noopener noreferrer"><small>КХЛ · '+x.day.split("-").reverse().join(".")+'</small><span>'+esc(x.title)+' ↗</span></a>').join("");
+    const html=links||'<p>'+(newsLoading?"Загружаем новости…":newsFailed?"Лента временно недоступна.":"В ленте пока нет публикаций за эту дату.")+'</p>';
+    const slot=el.querySelector(".news-list");
+    if(slot.innerHTML!==html)slot.innerHTML=html;
+  }
+}
+async function refreshNews(){
+  if(state.tab!=="inside"||!document.querySelector("#inside-feed [data-inside-day][open] .daily-news[open]"))return;
+  if(newsLoading||Date.now()<newsUntil){paintNews();return}
+  newsLoading=true;
+  paintNews();
+  try{
+    const {data,error}=await state.db.functions.invoke("khl-news",{body:{}});
+    if(error||!Array.isArray(data?.rows)||!data.rows.length)throw Error();
+    for(const {path,title} of data.rows){
+      const parts=typeof path==="string"&&path.match(/^\/news\/(\d{4})\/(\d{2})\/(\d{2})\/\d+\.html$/);
+      if(parts&&typeof title==="string"&&title.trim())newsItems.set(path,{day:parts.slice(1).join("-"),path,title:title.trim().slice(0,160)});
+    }
+    newsFailed=false;
+  }catch{newsFailed=true}
+  finally{newsLoading=false;newsUntil=Date.now()+(newsFailed?60000:600000);paintNews()}
+}
+document.addEventListener("toggle",e=>{
+  if(e.target.open&&e.target.matches(".daily-news,[data-inside-day]"))refreshNews();
+},true);
 function renderInside() {
   const feed = $("inside-feed");
   const today = dateKey();
   const open = new Map([...feed.querySelectorAll("[data-inside-day]")].map(el=>[el.dataset.insideDay,el.open]));
+  const newsOpen=new Set([...feed.querySelectorAll(".daily-news[open]")].map(el=>el.closest("[data-inside-day]").dataset.insideDay));
   const matchOpen = new Set([...feed.querySelectorAll("[data-inside-match][open]")].map(el=>el.dataset.insideMatch));
   insidePlans.clear();
   const name = id => esc(state.teams.get(Number(id))?.name || "Команда");
@@ -2071,6 +2105,7 @@ function renderInside() {
       meta=previews.length?"Первый матч в "+timeLabel(previews[0].start_at)+" МСК":active.length?"Ожидаются результаты":"Матчи перенесены или отменены";
     }
     const summary = '<summary class="inside-summary"><span class="inside-summary-text"><span class="inside-date">'+esc(date)+'</span><strong>'+esc(headline)+'</strong>'+(meta?'<span class="inside-meta'+(live.length?' inside-live':'')+'">'+esc(meta)+'</span>':"")+'</span><span class="inside-chevron" aria-hidden="true"></span></summary>';
+    const news='<details class="daily-news"'+(newsOpen.has(day)?" open":"")+'><summary>Новости дня<span class="inside-match-chevron" aria-hidden="true"></span></summary><div class="news-list" aria-live="polite"></div><a class="news-source" href="https://www.khl.ru/news/" target="_blank" rel="noopener noreferrer">Все новости КХЛ ↗</a></details>';
     const facts=factRows(results)+(complete?'<div data-day-leaders="'+results.map(g=>Number(g.id)).join(",")+'"></div>':"");
     const pick=previews.length>1?[...previews].sort((a,b)=>story(b).weight-story(a).weight)[0]:null;
     const featured=pick&&story(pick).weight>=3?pick:null;
@@ -2082,8 +2117,9 @@ function renderInside() {
         (last?section("Последний игровой день",factRows(byDay.get(dateKey(last.start_at)).filter(finished))):"")||'<p class="inside-empty">Ожидаем обновления календаря.</p>';
     }else{
       const stats=results.length?section("Цифры дня",'<div class="inside-metrics">'+unit("Завершено",results.length)+unit("Шайбы",total)+unit("Доп. время",results.filter(m=>["ot","so"].includes(m.finish_type)).length)+'</div>'):"";
-      body=stats+section("Главные события",facts)+section("Матчи дня",games.map(m=>matchRow(m,m===featured)).join(""));
+      body=stats+section("Главные события",facts)+news+section("Матчи дня",games.map(m=>matchRow(m,m===featured)).join(""));
     }
+    if(!games.length)body=news+body;
     return '<details class="inside-post card" data-inside-day="'+day+'"'+((open.has(day)?open.get(day):day===startOpen)?" open":"")+'>'+summary+'<div class="inside-body">'+body+'</div></details>';
   }
   function group(label,days,limit,kind) {
@@ -2095,6 +2131,7 @@ function renderInside() {
   const content=html.replace(/ open(?=>)/g,"");
   if(insideContent!==content){feed.innerHTML=html;insideContent=content;}
   insideLoadReports();
+  refreshNews();
 }
 
 async function renderCurrentTab() {
