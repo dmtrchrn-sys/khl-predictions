@@ -197,6 +197,25 @@ with sync_playwright() as p:
       state.historyRows = state.matches.concat(Array.from({length:10},(_,i)=>
         game(10+i,dayOffset(today,-i-1),"finished",{home_score:2,away_score:1,finish_type:"reg"})));
       state.scheduleLoaded = true;
+      window.reportCalls = [];
+      state.db.functions = {invoke: async (fn,{body}) => {
+        if(fn!=="khl-details")throw Error("Unexpected function");
+        reportCalls.push(body.games.map(g=>g.match));
+        await new Promise(resolve=>setTimeout(resolve,40));
+        const rows = body.games.map(({match})=>{
+          if(match===2)return null; // unavailable protocol
+          const row=state.matches.find(m=>m.id===match)||state.historyRows.find(m=>m.id===match);
+          const home={khl_id:1,id:101,shots:33,ppg:2},away={khl_id:7,id:107,shots:25,ppg:0};
+          return {khl_id:match,game_state_key:row.status==="finished"?"finished":"in_progress",
+            home,away,updated:new Date().toISOString(),
+            scores:{first_period:"0:1",second_period:"1:1",third_period:"1:0",overtime:"1:0"},
+            goals:[{author:{name:"Игрок Альфа",team_id:101},assistants:[{name:"Игрок Гамма",team_id:101}],period:2,time:1200},
+              {author:{name:"Игрок Бета",team_id:107},period:1,time:400},
+              {author:{name:"Игрок Альфа",team_id:101},period:3,time:2400},
+              {author:{name:"Буллитист",team_id:101},period:5,status_abbr:"шб",time:3900}]};
+        }).filter(Boolean);
+        return {data:{rows},error:null};
+      }};
       showTab("inside");
       return {today,yesterday,tomorrow};
     }""")
@@ -209,21 +228,64 @@ with sync_playwright() as p:
     assert current.locator(".inside-metrics b").all_text_contents() == ["2","9","1"]
     assert current.get_by_text("Матчи дня",exact=True).is_visible()
     assert page.locator("[data-inside-day]").evaluate_all("els=>new Set(els.map(el=>el.dataset.insideDay)).size===els.length")
-    # Days without a report stay collapsed; opening upcoming reveals actual pre-game form.
+    # Nested games are closed by default and do not fetch protocols.
+    assert page.evaluate("reportCalls.length") == 0
+    assert current.locator("[data-inside-match][open]").count() == 0
+    first=current.locator('[data-inside-match="1"]')
+    first.locator(":scope > summary").click()
+    assert first.get_by_text("Итог матча",exact=True).is_visible()
+    first.get_by_text("Как прошла игра",exact=True).wait_for(timeout=4000)
+    assert "будущий победитель уступал 1:2" in first.inner_text()
+    assert "Игрок Альфа" in first.inner_text()
+    assert "Буллитист" not in first.inner_text()
+    assert not first.get_by_text("Форма команд",exact=True).count()
+    assert page.evaluate("reportCalls[0]") == [1]
+    failed=current.locator('[data-inside-match="2"]')
+    failed.locator(":scope > summary").click()
+    page.wait_for_function("reportCalls.some(ids=>ids.includes(2)) && !insideReportBusy",timeout=4000)
+    failed.get_by_text("Протокол пока недоступен.",exact=False).wait_for(timeout=4000)
+    assert first.evaluate("el=>el.open")
     future = page.locator(f'[data-inside-day="{dates["tomorrow"]}"]')
     assert not future.evaluate("el=>el.open")
-    future.locator("summary").click()
-    assert future.get_by_text("Перед матчами",exact=True).is_visible()
-    assert future.locator(".inside-form").count() == 1
-    current.locator("summary").click()
+    future.locator(":scope > summary").click()
+    game=future.locator('[data-inside-match="4"]')
+    assert not game.evaluate("el=>el.open")
+    game.locator(":scope > summary").click()
+    assert game.get_by_text("Форма команд",exact=True).is_visible()
+    assert game.locator(".inside-form-card").count() == 2
+    game.get_by_text("Игрок Альфа",exact=True).wait_for(timeout=4000)
+    assert "Ключевые игроки" in game.inner_text()
+    assert "Очные встречи" in game.inner_text()
+    assert "Итог матча" not in game.inner_text()
+    assert page.evaluate("reportCalls.flat().every(id=>id!==4&&id!==5)")
+    assert page.evaluate("reportCalls.every(ids=>ids.length<=5)")
+    if shots:
+        game.screenshot(path=str(Path(shots) / "inside-preview.png"))
+        first.screenshot(path=str(Path(shots) / "inside-result.png"))
+    # Both levels preserve expansion on data changes and the preview is replaced.
+    page.evaluate("""() => {
+      const match=state.matches.find(m=>m.id===4);
+      Object.assign(match,{status:"finished",home_score:3,away_score:2,finish_type:"reg"});
+      renderInside();
+    }""")
+    assert game.evaluate("el=>el.open") and first.evaluate("el=>el.open")
+    assert game.get_by_text("Итог матча",exact=True).is_visible()
+    assert not game.get_by_text("Форма команд",exact=True).count()
+    game.get_by_text("Как прошла игра",exact=True).wait_for(timeout=4000)
+    current.locator(":scope > summary").click()
     page.evaluate("renderInside()")
     assert not current.evaluate("el=>el.open") and future.evaluate("el=>el.open")
     page.locator('[data-inside-more="past"]').click()
     assert page.locator('[data-inside-day]').count() == 12
     assert not current.evaluate("el=>el.open") and future.evaluate("el=>el.open")
-    current.locator("summary").click()
+    current.locator(":scope > summary").click()
+    assert first.evaluate("el=>el.open")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    for width in [320,375,390,430,1366]:
+        page.set_viewport_size({"width":width,"height":820})
+        assert page.evaluate("""() => [...document.querySelectorAll('.inside-game summary,.inside-article,.inside-form-card,.inside-player')].every(el=>!el.clientWidth||el.scrollWidth<=el.clientWidth+1)""")
     if shots:
+        page.set_viewport_size({"width":390,"height":844})
         page.screenshot(path=str(Path(shots) / "inside-digest.png"),full_page=True)
     print("Daily digest OK")
     browser.close()

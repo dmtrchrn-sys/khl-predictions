@@ -1667,3 +1667,50 @@ dialog .report-back::before, [data-back-board]::before {
  .inside-result b{font-size:17px}
  .inside-fact p{font-size:12px}
 }
+
+/* Compact independent game articles inside daily digests. */
+#inside-feed .inside-game{margin:0 0 8px;border:1px solid #b0daee27;border-radius:14px;background:linear-gradient(135deg,#b5eaff08,#8eacdf04);min-width:0;overflow:hidden}
+#inside-feed .inside-game:last-child{margin-bottom:0}
+#inside-feed .inside-game[open]{border-color:#77e0db54;background:#b7dcff08}
+#inside-feed .inside-game>summary.inside-match{list-style:none;cursor:pointer;grid-template-columns:minmax(0,1fr) minmax(58px,28%) 12px;gap:9px;min-height:66px;padding:11px 12px;border:0}
+#inside-feed .inside-game>summary::-webkit-details-marker{display:none}
+#inside-feed .inside-game[open]>summary{background:linear-gradient(110deg,#83efd013,#b8daf709);border-bottom:1px solid #c6ecff22}
+.inside-match-chevron{width:7px;height:7px;border:solid #87e4de;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 1px 4px;justify-self:center}
+.inside-game[open] .inside-match-chevron{transform:rotate(225deg);margin:3px 1px 0}
+#inside-feed summary:focus-visible,.inside-report-link:focus-visible{outline:2px solid #9cf9eb;outline-offset:-3px}
+.inside-article{min-width:0;padding:12px}
+.inside-article-section{margin:0;padding:0;min-width:0}
+.inside-article-section+.inside-article-section,.inside-report:not(:empty){border-top:1px solid #b2d7ec1e;padding-top:12px;margin-top:12px}
+.inside-article-section h4{color:#a5ece5;font-size:12px;font-weight:700;line-height:1.35;margin:0 0 6px}
+.inside-article p{font-size:13px;line-height:1.5;color:#d5e5f2;margin:0;overflow-wrap:anywhere}
+.inside-article p+p{margin-top:6px}
+.inside-article .inside-lead{font-size:14px;color:#eef7ff}
+.inside-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.inside-form-card{min-width:0;padding:9px 8px;border-radius:10px;border:1px solid #b9dcec22;background:#9bdef00a;display:flex;flex-direction:column;gap:5px}
+.inside-form-card>b,.inside-player-team>b{color:#e6f2fa;font-size:12px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.inside-form-card>strong{color:#a4f2e5;font-size:14px;line-height:1.25}
+.inside-form-card>small,.inside-coverage{color:#b8cbdc;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.inside-form-badges{display:flex;gap:3px;flex-wrap:wrap}
+.inside-form-badges>span{width:18px;height:18px;display:grid;place-items:center;font-size:10px;font-weight:700;border-radius:5px;line-height:1}
+.inside-form-badges .won{background:#65d4af1f;color:#9ce7ce}
+.inside-form-badges .lost{background:#ec919420;color:#f1b3b6}
+.inside-article .inside-source,.inside-article .inside-quiet{font-size:11px;color:#aec6d9;line-height:1.45}
+.inside-article .inside-source{margin-top:7px}
+.inside-coverage{display:block;margin:2px 0 4px}
+.inside-player-team+.inside-player-team{margin-top:9px;padding-top:8px;border-top:1px solid #b9dcec1c}
+.inside-player{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:baseline;padding:4px 0;font-size:12px;color:#e5effa}
+.inside-player>span{overflow-wrap:anywhere}
+.inside-player>b{font-size:12px;color:#a3eee3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inside-player small{font-weight:400;color:#bdd2e1}
+.inside-story-stats{margin-top:8px;padding:6px 8px;border-radius:10px;background:#bedfff09;border:1px solid #b9dcec18}
+.inside-compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:5px;align-items:center;text-align:center;padding:4px 0;line-height:1.35;font-size:11px;color:#bcd4e3}
+.inside-compare>b{font-size:11px;font-weight:650;overflow-wrap:anywhere;color:#e2eef7}
+.inside-compare>strong{font-size:14px;color:#a3eee3;font-variant-numeric:tabular-nums}
+#inside-feed .inside-report-link{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:38px;padding:8px 10px;margin-top:12px;font-size:12px;color:#a7f0e5;background:#9debe50c;border:1px solid #8de7df37;border-radius:9px}
+@media(max-width:365px){
+ #inside-feed .inside-game>summary.inside-match{padding:10px 8px;gap:5px}
+ .inside-article{padding:10px}
+ .inside-article .inside-lead{font-size:13px}
+ .inside-form-card{padding:8px 6px}
+ .inside-form-badges>span{width:16px;height:16px}
+}
