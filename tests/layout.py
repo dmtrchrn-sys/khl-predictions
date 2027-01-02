@@ -19,6 +19,8 @@ errors = []
 
 def local_only(route):
     url = route.request.url
+    if url == "https://offline.invalid/inside-dot.json":
+        return route.fulfill(path=root / "inside-dot.json")
     if url == "https://offline.invalid/frost21.svg?v=3" or re.fullmatch(r"https://offline\.invalid/(icon-180|clubs/[0-9]+)\.png", url):
         route.fulfill(path=root / url.split("/", 3)[3].split("?")[0])
     else:
@@ -200,7 +202,8 @@ with sync_playwright() as p:
       window.reportCalls = [];
       state.db.functions = {invoke: async (fn,{body}) => {
         if(fn==="khl-news")return {data:{rows:[
-          {path:"/news/"+today.replaceAll("-","/")+"/1.html",title:"Новость <КХЛ>"},
+          {path:"/news/"+today.replaceAll("-","/")+"/1.html",title:"Новость <КХЛ>",brief:"Короткая сводка"},
+          {path:"/news/"+today.replaceAll("-","/")+"/0.html",title:"Новость КХЛ"},
           {path:"javascript:alert(1)",title:"Invalid"}
         ]}};
         if(fn!=="khl-details")throw Error("Unexpected function");
@@ -209,7 +212,7 @@ with sync_playwright() as p:
         const rows = body.games.map(({match})=>{
           if(match===2)return null; // unavailable protocol
           const row=state.matches.find(m=>m.id===match)||state.historyRows.find(m=>m.id===match);
-          const home={khl_id:1,id:101,shots:33,ppg:2},away={khl_id:7,id:107,shots:25,ppg:0};
+          const home={khl_id:1,id:101,shots:33,ppg:2,ppc:4},away={khl_id:7,id:107,shots:25,ppg:0,ppc:3};
           return {khl_id:match,game_state_key:row.status==="finished"?"finished":"in_progress",
             home,away,updated:new Date().toISOString(),
             scores:{first_period:"0:1",second_period:"1:1",third_period:"1:0",overtime:"1:0"},
@@ -257,6 +260,7 @@ with sync_playwright() as p:
     news.locator("summary").click()
     news.get_by_text("Новость <КХЛ>",exact=False).wait_for(timeout=3000)
     assert news.locator(".news-list a").count()==1
+    assert news.locator(".news-list em").inner_text()=="Короткая сводка"
     if shots:
         news.screenshot(path=str(Path(shots) / "news.png"))
     game=future.locator('[data-inside-match="4"]')
@@ -264,8 +268,12 @@ with sync_playwright() as p:
     game.locator(":scope > summary").click()
     assert game.get_by_text("Форма команд",exact=True).is_visible()
     assert game.locator(".inside-form-card").count() == 2
+    game.locator(".inside-factors summary").click()
+    assert "Дни отдыха" in game.inner_text()
+    assert page.locator(".week-recap").count()==1
     game.get_by_text("Игрок Альфа",exact=True).wait_for(timeout=4000)
     assert "Ключевые игроки" in game.inner_text()
+    assert "Большинство" in game.inner_text()
     assert "Очные встречи" in game.inner_text()
     assert "Итог матча" not in game.inner_text()
     assert page.evaluate("reportCalls.flat().every(id=>id!==4&&id!==5)")
@@ -273,12 +281,23 @@ with sync_playwright() as p:
     if shots:
         game.screenshot(path=str(Path(shots) / "inside-preview.png"))
         first.screenshot(path=str(Path(shots) / "inside-result.png"))
+    page.evaluate("""() => {
+      const base={day:dateKey(state.matches.find(m=>m.id===4).start_at),match_id:4,url:"https://www.khl.ru/news/"};
+      editorial=[
+        {...base,phase:"preview",text:"<b>Анонс</b>"},
+        {...base,phase:"final",score:"4:2",text:"Ошибка"},
+        {...base,phase:"final",score:"3:2",text:"Обзор"}
+      ];
+      paintEditorial();
+    }""")
+    assert "<b>Анонс</b>" in game.locator("[data-editorial]").inner_text()
     # Both levels preserve expansion on data changes and the preview is replaced.
     page.evaluate("""() => {
       const match=state.matches.find(m=>m.id===4);
       Object.assign(match,{status:"finished",home_score:3,away_score:2,finish_type:"reg"});
       renderInside();
     }""")
+    assert game.locator("[data-editorial] p").inner_text()=="Обзор"
     assert news.evaluate("el=>el.open")
     assert game.evaluate("el=>el.open") and first.evaluate("el=>el.open")
     assert game.get_by_text("Итог матча",exact=True).is_visible()

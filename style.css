@@ -1727,3 +1727,28 @@ dialog .report-back::before, [data-back-board]::before {
 .news-list small{display:block;color:#adccdc;margin-bottom:4px;font-size:11px}
 .daily-news .news-source{color:#95ecdf;font-size:12px}
 .daily-news a:hover span{text-decoration:underline}
+.news-list a small{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.news-list .fresh small:before{content:"";width:6px;height:6px;background:#8ff4e0;border-radius:50%}
+.news-list a em{display:block;color:#bacfdf;font-size:12px;font-style:normal;margin-top:4px}
+.news-list .logo-slot{width:18px;height:18px;box-shadow:none!important}
+#inside-feed .week-recap{padding:0;margin:4px 0 0;border-radius:17px}
+.inside-factors{margin-top:12px;border-top:1px solid #b9dcec22}
+.week-recap summary,.inside-factors summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;color:#9becdf;font-size:13px;font-weight:650;list-style:none}
+.week-recap summary{padding:0 15px;min-height:50px;font-size:14px}
+.week-recap small{color:#bbd1df;font-size:11px;font-weight:500}
+.week-recap summary::-webkit-details-marker,.inside-factors summary::-webkit-details-marker{display:none}
+.week-recap .inside-match-chevron,.inside-factors .inside-match-chevron{margin-left:auto}
+.week-recap[open] .inside-match-chevron,.inside-factors[open] .inside-match-chevron{transform:rotate(225deg)}
+.weekly-body{padding:0 15px 12px}
+.split-bars{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 8px}
+.split-bars i{height:3px;border-radius:2px;background:#80e7dc;justify-self:end}
+.split-bars i+i{background:#a5bdfe;justify-self:start}
+[data-dot-review]:not(:empty){color:#a1eae2;font-size:12px;line-height:1.45;margin-top:8px}
+@media(prefers-reduced-motion:no-preference){
+ #inside-feed details[open]>:not(summary){animation:digestReveal .18s ease-out}
+ @keyframes digestReveal{from{opacity:.35;transform:translateY(-3px)}to{opacity:1;transform:none}}
+}
+#inside-feed [data-editorial]:empty{display:none}
+#inside-feed [data-editorial]:not(:empty){padding:10px 12px;border-left:2px solid #7de4dc;background:#5dded610;border-radius:4px 12px 12px 4px;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+#inside-feed [data-editorial] b,#inside-feed [data-editorial] a{font-size:12px;color:#a1eae2}
+#inside-feed [data-editorial] p{margin:5px 0}

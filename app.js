@@ -1808,7 +1808,8 @@ function insideReportHTML(plan) {
       const sample=plan.samples[i], ready=sample.filter(g=>insideReady(g)).length;
       const title=esc(state.teams.get(Number(id))?.name||"Команда");
       const loading=sample.some(g=>!insideReady(g)&&insideAttempts.get(Number(g.id))?.pending);
-      const body=insideNumbers(sample,id);
+      const streak=sample.length===3&&ready===3?insidePlayerTotals(sample,id).players.find(p=>sample.every(g=>insidePlayerTotals([g],id).players.some(x=>x.name===p.name))):null;
+      const body=insideNumbers(sample,id)+(streak?'<p class="inside-source">'+esc(streak.name)+' набирает очки три матча подряд.</p>':"");
       return '<div class="inside-player-team"><b>'+title+'</b><small class="inside-coverage">'+
         (ready?"По "+ready+" из "+sample.length+" последних матчей":loading?"Загружаем протоколы…":"Нет доступных протоколов")+
         '</small>'+(body||'<p class="inside-quiet">'+(loading?"":"Пока нет данных о результативности.")+'</p>')+'</div>';
@@ -1854,12 +1855,15 @@ function insidePaintReports() {
   for(const {el,plan} of insideVisibleReports()) {
     const slot=el.querySelector(".inside-report");
     if(!slot)continue;
+    const extra=el.querySelector(".inside-special");
+    if(extra)extra.innerHTML=specialTeams(plan,[plan.m.home_team_id,plan.m.away_team_id]);
     const html=insideReportHTML(plan);
     if(slot.innerHTML!==html)slot.innerHTML=html;
   }
 }
 async function insideLoadReports() {
   if(state.tab!=="inside")return;
+  paintDot();
   if(insideReportBusy||!state.db?.functions?.invoke){insidePaintReports();return}
   const queue=new Map();
   for(const {plan} of insideVisibleReports())for(const m of plan.requests){
@@ -1889,18 +1893,133 @@ async function insideLoadReports() {
 }
 // Toggle bubbles inconsistently across browsers; use capture on native details.
 document.addEventListener("toggle",event=>{
+  if(event.target.matches(".week-recap")&&event.target.open)paintDot();
   if(event.target instanceof HTMLDetailsElement&&event.target.open&&
       (event.target.hasAttribute("data-inside-match")||event.target.hasAttribute("data-inside-day")))insideLoadReports();
 },true);
+let insideScroll=0;
+const readNews=new Set();
+try{for(const path of JSON.parse(localStorage.getItem("khl.news.seen")||"[]"))readNews.add(path)}catch{}
+document.addEventListener("click",e=>{
+  const link=e.target.closest("a[data-news-path]");
+  if(!link)return;
+  readNews.add(link.dataset.newsPath);
+  try{localStorage.setItem("khl.news.seen",JSON.stringify([...readNews].slice(-200)))}catch{}
+  document.querySelectorAll("a[data-news-path]").forEach(a=>{if(readNews.has(a.dataset.newsPath))a.classList.remove("fresh")});
+});
+function newsCard(x,el){
+  const t=x.title, lower=t.toLowerCase();
+  const category=/травм|дисквалиф|пропустит|поврежден|отстран/.test(lower)?"Потери состава":
+    /контракт|обмен|переход|переш[ёе]л|покинул|подписал|трансфер/.test(lower)?"Трансферы":
+    /тренер|назначен|отставк/.test(lower)?"Тренеры":
+    /интервью|«.*».*—|: «/.test(lower)?"Интервью":
+    /итоги|рекорд|статистик|лучши|сборн/.test(lower)?"Цифры и факты":"КХЛ";
+  const clubs=[...state.teams.values()].filter(c=>c.name?.length>=3&&lower.includes(c.name.toLowerCase()));
+  const related=clubs.some(c=>[...el.closest("[data-inside-day]").querySelectorAll("[data-inside-match]")].some(node=>{
+    const m=insidePlans.get(node.dataset.insideMatch)?.m;
+    return m&&[+m.home_team_id,+m.away_team_id].includes(+c.id);
+  }));
+  return '<a class="'+(readNews.has(x.path)?"":"fresh")+'" data-news-path="'+x.path+'" href="https://www.khl.ru'+x.path+'" target="_blank" rel="noopener noreferrer"><small>'+
+    clubs.slice(0,2).map(c=>teamLogo(c,true)).join("")+category+" · "+x.day.slice(5).split("-").reverse().join(".")+(related?" · К играм дня":"")+'</small><span>'+esc(t)+' ↗</span>'+
+    (x.brief?'<em>'+esc(x.brief)+'</em>':"")+'</a>';
+}
+function specialTeams(plan,ids){
+  const sides=ids.map((id,i)=>{
+    const games=plan.samples[i].map(m=>insideReady(m)).filter(Boolean);
+    const pairs=games.map(d=>+d.home.khl_id===+id?[d.home,d.away]:[d.away,d.home]);
+    return [0,1].map(side=>{
+      const valid=pairs.map(pair=>pair[side]).filter(t=>t.ppc!=null&&t.ppg!=null&&+t.ppc>0&&+t.ppg>=0&&+t.ppg<=+t.ppc);
+      const chances=valid.reduce((n,t)=>n+Number(t.ppc),0);
+      const goals=valid.reduce((n,t)=>n+Number(t.ppg),0);
+      return chances?Math.round(100*(side?chances-goals:goals)/chances):null;
+    });
+  });
+  return ["Большинство","Меньшинство"].map((label,k)=>{
+    const [a,b]=sides.map(s=>s[k]);
+    if(a==null||b==null)return "";
+    return '<div class="inside-compare"><strong>'+a+'%</strong><span>'+label+'</span><strong>'+b+'%</strong></div><div class="split-bars"><i style="width:'+a+'%"></i><i style="width:'+b+'%"></i></div>';
+  }).join("");
+}
+// Public editorial copy only. Never read private picks from the editorial file.
+let editorial=[],editorialUntil=0;
+function paintEditorial(){
+  for(const node of document.querySelectorAll("#inside-feed [data-editorial]")){
+    const day=node.closest("[data-inside-day]").dataset.insideDay;
+    const plan=insidePlans.get(node.dataset.editorial);
+    const phase=plan?.phase||"day";
+    const note=editorial.find(x=>x.day===day&&x.phase===phase&&
+      (plan?x.match_id===Number(plan.m.id):x.match_id==null)&&
+      (phase!=="preview"||Date.parse(plan.m.start_at)>Date.now())&&
+      (phase!=="final"||x.score===plan.m.home_score+":"+plan.m.away_score));
+    const html=note?'<b>Dot · '+({day:"Главное за день",preview:"За чем следить",final:"Что решило матч"})[phase]+'</b><p>'+esc(note.text)+'</p><a href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer">Источник · КХЛ ↗</a>':"";
+    if(node.innerHTML!==html)node.innerHTML=html;
+  }
+}
+async function refreshEditorial(){
+  paintEditorial();
+  if(Date.now()<editorialUntil)return;
+  editorialUntil=Date.now()+300000;
+  try{
+    const response=await fetch("./inside-dot.json",{cache:"no-cache",signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(data.version!==1||!Array.isArray(data.items))throw Error();
+    editorial=data.items.slice(0,250).filter(x=>x&&["day","preview","final"].includes(x.phase)&&
+      typeof x.text==="string"&&x.text.trim()&&x.text.length<=420&&typeof x.url==="string"&&
+      /^https:\/\/(?:[a-z0-9-]+\.)*khl\.ru\/[a-zA-Z0-9_./?=&%-]+$/.test(x.url)&&
+      (x.phase!=="day"||x.day<=dateKey()));
+    paintEditorial();
+  }catch{editorialUntil=Date.now()+60000}
+}
+const digestDot={user:null,until:0,rows:[]};
+function paintDot(){
+  const user=state.user;
+  if(user!==digestDot.user){digestDot.user=user;digestDot.rows=[];digestDot.until=0}
+  const visible=[...document.querySelectorAll("#inside-feed [data-inside-day][open] [data-inside-match][open] [data-dot-review],#inside-feed .week-recap[open] [data-dot-review]")];
+  for(const slot of visible){
+    slot.replaceChildren();
+    if(!user?.username)continue;
+    const ids=new Set(slot.dataset.dotReview.split(",").map(Number));
+    const rows=digestDot.rows.filter(p=>ids.has(+p.match_id)&&state.predictions.has(+p.match_id)&&p.points!=null);
+    if(!rows.length)continue;
+    const p=rows[0],match=insidePlans.get(String(p.match_id))?.m;
+    const week=slot.closest(".week-recap");
+    if(!week&&match?.status!=="finished")continue;
+    const line=week?"Dot в твоих матчах · "+rows.reduce((n,x)=>n+Number(x.points),0)+" очк. за "+insideCount(rows.length,["игру","игры","игр"]):
+      "Dot · "+p.home_score+":"+p.away_score+" · "+p.points+" очк. — "+pointsReason({...p,match});
+    slot.textContent=line;
+    if(week){
+      const games=new Map(state.matches.map(m=>[Number(m.id),m]));
+      const sample=rows.filter(r=>games.get(+r.match_id)?.status==="finished");
+      if(sample.length===rows.length){
+        const winners=sample.filter(r=>{
+          const m=games.get(+r.match_id);
+          return (r.home_score>r.away_score)===(m.home_score>m.away_score);
+        }).length;
+        const exact=sample.filter(r=>[8,10].includes(+r.points)).length;
+        slot.append(document.createElement("br"),"Победителей угадано "+winners+" из "+rows.length+" · Точных счетов "+exact);
+      }
+    }
+  }
+  if(!visible.length||!user?.username||Date.now()<digestDot.until)return;
+  digestDot.until=Date.now()+120000;
+  dotPicks(user).then(rows=>{if(user===state.user&&user===digestDot.user){digestDot.rows=rows;paintDot()}}).catch(()=>{});
+}
+
 let newsUntil=0,newsLoading=false,newsFailed=false;
 const newsItems=new Map();
 function paintNews(){
   const today=dateKey();
   for(const el of document.querySelectorAll("#inside-feed .daily-news[open]")){
     const day=el.closest("[data-inside-day]").dataset.insideDay;
+    const unique=new Set();
     const rows=[...newsItems.values()].filter(x=>x.day<=today&&(day>today?x.day>=dayOffset(today,-3):x.day===day))
-      .sort((a,b)=>b.path.localeCompare(a.path)).slice(0,5);
-    const links=rows.map(x=>'<a href="https://www.khl.ru'+x.path+'" target="_blank" rel="noopener noreferrer"><small>КХЛ · '+x.day.split("-").reverse().join(".")+'</small><span>'+esc(x.title)+' ↗</span></a>').join("");
+      .sort((a,b)=>b.path.localeCompare(a.path)).filter(x=>{
+        const key=x.title.toLowerCase().replace(/[^а-яёa-z0-9]/g,"");
+        if(unique.has(key))return false;
+        unique.add(key);return true;
+      }).slice(0,5);
+    const links=rows.map(x=>newsCard(x,el)).join("");
     const html=links||'<p>'+(newsLoading?"Загружаем новости…":newsFailed?"Лента временно недоступна.":"В ленте пока нет публикаций за эту дату.")+'</p>';
     const slot=el.querySelector(".news-list");
     if(slot.innerHTML!==html)slot.innerHTML=html;
@@ -1914,9 +2033,9 @@ async function refreshNews(){
   try{
     const {data,error}=await state.db.functions.invoke("khl-news",{body:{}});
     if(error||!Array.isArray(data?.rows)||!data.rows.length)throw Error();
-    for(const {path,title} of data.rows){
+    for(const {path,title,brief} of data.rows){
       const parts=typeof path==="string"&&path.match(/^\/news\/(\d{4})\/(\d{2})\/(\d{2})\/\d+\.html$/);
-      if(parts&&typeof title==="string"&&title.trim())newsItems.set(path,{day:parts.slice(1).join("-"),path,title:title.trim().slice(0,160)});
+      if(parts&&typeof title==="string"&&title.trim())newsItems.set(path,{day:parts.slice(1).join("-"),path,title:title.trim().slice(0,160),brief:typeof brief==="string"&&brief.trim()!==title?brief.trim().slice(0,190):""});
     }
     newsFailed=false;
   }catch{newsFailed=true}
@@ -1929,6 +2048,7 @@ function renderInside() {
   const feed = $("inside-feed");
   const today = dateKey();
   const open = new Map([...feed.querySelectorAll("[data-inside-day]")].map(el=>[el.dataset.insideDay,el.open]));
+  const factorsOpen=new Set([...feed.querySelectorAll(".inside-factors[open]")].map(el=>el.closest("[data-inside-match]").dataset.insideMatch));
   const newsOpen=new Set([...feed.querySelectorAll(".daily-news[open]")].map(el=>el.closest("[data-inside-day]").dataset.insideDay));
   const matchOpen = new Set([...feed.querySelectorAll("[data-inside-match][open]")].map(el=>el.dataset.insideMatch));
   insidePlans.clear();
@@ -2009,6 +2129,23 @@ function renderInside() {
 
     const factor=story(m);
     const lead=factor.text||"В центре внимания — встреча «"+name(ids[0])+"» и «"+name(ids[1])+"».";
+    const venue=ids.map((id,i)=>done.filter(g=>dateKey(g.start_at)<dateKey(m.start_at)&&Number(i?g.away_team_id:g.home_team_id)===+id).slice(0,5));
+    const stats=ids.map(id=>state.stats.get(+id));
+    const places=stats.map(t=>Number(t?.rank));
+    const rest=ids.map((id,i)=>{
+      const last=matches.filter(g=>hasTeam(g,id)&&dateKey(g.start_at)<dateKey(m.start_at)&&!["cancelled","postponed"].includes(g.status)).at(-1);
+      return last?Math.max(0,Math.round((Date.parse(dateKey(m.start_at))-Date.parse(dateKey(last.start_at)))/86400000)-1):null;
+    });
+    const compare=(label,values)=>'<div class="inside-compare"><strong>'+values[0]+'</strong><span>'+label+'</span><strong>'+values[1]+'</strong></div>';
+    const compareBox='<details class="inside-factors"'+(factorsOpen.has(String(m.id))?" open":"")+'><summary>Факторы матча<span class="inside-match-chevron"></span></summary><div class="inside-story-stats"><div class="inside-compare"><b>'+name(ids[0])+'</b><span></span><b>'+name(ids[1])+'</b></div>'+
+      (places.every(n=>n>0)?compare("Место в конференции",places):"")+
+      (rest.every(n=>n!=null)?compare("Дни отдыха",rest):"")+
+      (venue.every(v=>v.length)?compare("Победы дома / в гостях",venue.map((list,i)=>list.filter(g=>isWinner(g,ids[i])).length+"/"+list.length)):"")+
+      '<div class="inside-special"></div></div><p class="inside-source">До 5 игр дома у хозяев и на выезде у гостей. Спецбригады — по доступным протоколам трёх последних игр.</p></details>';
+    const sameConference=state.teams.get(+ids[0])?.conference&&state.teams.get(+ids[0])?.conference===state.teams.get(+ids[1])?.conference;
+    const points=stats.map(t=>t?.points);
+    const race=sameConference&&points.every(n=>n!=null)&&Math.abs(points[0]-points[1])<=2?
+      points[0]===points[1]?'<p>У команд поровну очков в конференции.</p>':'<p>Разрыв в конференции сейчас — '+insideCount(Math.abs(points[0]-points[1]),["очко","очка","очков"])+'.</p>':"";
     const cards=ids.map((id,i)=>{
       const f=forms[i],list=samples[i];
       const bar=list.slice().reverse().map(g=>isWinner(g,id)?'<span class="won" title="Победа">В</span>':'<span class="lost" title="Поражение">П</span>').join("");
@@ -2018,9 +2155,9 @@ function renderInside() {
     const meetings=done.filter(g=>hasTeam(g,ids[0])&&hasTeam(g,ids[1])&&dateKey(g.start_at)<dateKey(m.start_at));
     const last=meetings[0];
     const meeting=last?'<p>'+insideCount(meetings.length,["встреча","встречи","встреч"])+' в сезоне до этого матча. Победы: <b>'+name(ids[0])+' '+meetings.filter(g=>isWinner(g,ids[0])).length+' · '+name(ids[1])+' '+meetings.filter(g=>isWinner(g,ids[1])).length+'</b>.</p><p>Последняя игра — '+name(last.home_team_id)+' <b>'+score(last)+'</b> '+name(last.away_team_id)+', '+esc(insideDayLabel(dateKey(last.start_at)))+'.</p>':"";
-    return insideArticleSection("Превью",'<p class="inside-lead">'+lead+'</p>')+
+    return insideArticleSection("Превью",'<p class="inside-lead">'+lead+'</p>'+race)+
       insideArticleSection("Форма команд",'<div class="inside-form-grid">'+cards+'</div><p class="inside-source">До 5 предыдущих игр · от более ранней к последней. Шайбы в среднем за игру.</p>')+
-      insideArticleSection("Очные встречи",meeting);
+      insideArticleSection("Очные встречи",meeting)+compareBox;
   }
   function resultArticle(m,phase) {
     if(phase==="live"){
@@ -2039,7 +2176,7 @@ function renderInside() {
     if(!loserScore)lead+=" Команда «"+name(loser)+"» осталась без заброшенных шайб.";
     else if(margin>=3)lead+=" Разница — "+insideCount(margin,["шайба","шайбы","шайб"])+".";
     else if(margin===1&&m.finish_type==="reg")lead+=" Исход решила одна шайба.";
-    return insideArticleSection("Итог матча",'<p class="inside-lead">'+lead+'</p>');
+    return insideArticleSection("Итог матча",'<p class="inside-lead">'+lead+'</p><div data-dot-review="'+Number(m.id)+'"></div>');
   }
   function unit(label,value) {
     return '<div><b>'+esc(value)+'</b><span>'+esc(label)+'</span></div>';
@@ -2066,7 +2203,7 @@ function renderInside() {
     const link=known.has(Number(m.id))&&(phase==="final"||phase==="live");
     return '<details class="inside-game'+(featured?' featured':'')+'" data-inside-match="'+id+'"'+(matchOpen.has(id)?" open":"")+'><summary class="inside-match '+kind+'">'+
       '<span class="inside-clubs">'+(featured?'<span class="inside-pick">Матч дня</span>':'')+team(m.home_team_id)+team(m.away_team_id)+'</span><span class="inside-result"><b>'+esc(value)+'</b><small>'+esc(note)+'</small></span><span class="inside-match-chevron" aria-hidden="true"></span></summary>'+
-      '<article class="inside-article">'+details+'<div class="inside-report"></div>'+
+      '<article class="inside-article"><div data-editorial="'+id+'"></div>'+details+'<div class="inside-report"></div>'+
       (link?'<button class="inside-report-link" type="button" data-match-details="'+Number(m.id)+'">Полный протокол <span aria-hidden="true">›</span></button>':"")+'</article></details>';
   }
   function factRows(results){
@@ -2120,16 +2257,37 @@ function renderInside() {
       body=stats+section("Главные события",facts)+news+section("Матчи дня",games.map(m=>matchRow(m,m===featured)).join(""));
     }
     if(!games.length)body=news+body;
-    return '<details class="inside-post card" data-inside-day="'+day+'"'+((open.has(day)?open.get(day):day===startOpen)?" open":"")+'>'+summary+'<div class="inside-body">'+body+'</div></details>';
+    return '<details class="inside-post card" data-inside-day="'+day+'"'+((open.has(day)?open.get(day):day===startOpen)?" open":"")+'>'+summary+'<div class="inside-body"><div data-editorial="day"></div>'+body+'</div></details>';
   }
   function group(label,days,limit,kind) {
     if(!days.length)return "";
     return '<h3 class="inside-group">'+label+'</h3>'+days.slice(0,limit).map(post).join("")+
       (days.length>limit?'<button class="inside-more" data-inside-more="'+kind+'">Ещё '+insideCount(Math.min(days.length-limit,7),["день","дня","дней"])+'</button>':"");
   }
-  const html=post(today)+group("Ближайшие игровые дни",future,insideFutureLimit,"future")+group("Архив сводок",past,insidePastLimit,"past");
+  function weekly(){
+    const end=periodStart(today,"week"),start=dayOffset(end,-7);
+    const week=done.filter(m=>dateKey(m.start_at)>=start&&dateKey(m.start_at)<end);
+    if(!week.length)return "";
+    const records=new Map();
+    for(const m of week)for(const id of [m.home_team_id,m.away_team_id]){
+      const r=records.get(id)||{id,w:0,n:0,d:0};
+      r.n++;r.w+=Number(isWinner(m,id));r.d+=isWinner(m,id)?diff(m):-diff(m);records.set(id,r);
+    }
+    const top=[...records.values()].sort((a,b)=>b.w-a.w||b.d-a.d)[0];
+    const high=[...week].sort((a,b)=>goals(b)-goals(a))[0];
+    const short=d=>d.split("-").reverse().slice(0,2).join(".");
+    const key=start+"_"+end;
+    const opened=feed.querySelector(".week-recap[open]")?.dataset.week===key;
+    const item=(label,value)=>'<div class="inside-fact"><b>'+label+'</b><p>'+value+'</p></div>';
+    return '<details class="week-recap card" data-week="'+key+'"'+(opened?" open":"")+'><summary>Итоги недели <small>'+short(start)+' — '+short(dayOffset(end,-1))+'</small><span class="inside-match-chevron"></span></summary><div class="weekly-body">'+
+      item("За неделю",insideCount(week.length,["матч","матча","матчей"])+" · "+insideCount(week.reduce((n,m)=>n+goals(m),0),["шайба","шайбы","шайб"]))+
+      item("Лидер по победам",name(top.id)+" · "+top.w+" из "+top.n)+item("Самая результативная игра",pair(high)+" · "+score(high))+
+      '<div data-dot-review="'+week.map(m=>Number(m.id)).join(",")+'"></div></div></details>';
+  }
+  const html=post(today)+group("Ближайшие игровые дни",future,insideFutureLimit,"future")+weekly()+group("Архив сводок",past,insidePastLimit,"past");
   const content=html.replace(/ open(?=>)/g,"");
   if(insideContent!==content){feed.innerHTML=html;insideContent=content;}
+  refreshEditorial();
   insideLoadReports();
   refreshNews();
 }
@@ -2165,6 +2323,7 @@ function showTab(tab) {
 
   if (playerView) closePlayer();
   if (state.tab !== tab) {
+    if(state.tab==="inside")insideScroll=window.scrollY;
     state.rivalsVersion++;
     boardVersion++;
     if (tab === "season-page") {
@@ -2219,7 +2378,7 @@ document.addEventListener("click", async event => {
   }
   if (data.tab) {
     showTab(data.tab);
-    window.scrollTo(0, 0);
+    window.scrollTo(0, data.tab==="inside"?insideScroll:0);
   }
 
   if (data.conference) {
