@@ -125,3 +125,11 @@ run('state.matches[0].status="live"; state.matches[0].prediction_phase="first"')
 assert.equal(context.lockControls(88),true);
 run('state.predictions.delete(88)');
 assert.equal(context.lockControls(88),false);
+run(`
+  const games=[{id:801},{id:802}];
+  skGames.set("khl.407.players.1.801",[[7,33,"А","forward",1,1,2,0]]);
+  skGames.set("khl.407.players.1.802",[[1,33,"А","forward",0,2,null,2],[1,77,"Б","defensemen",0,0,1,0]]);
+  const leaders=skRank(games,0,"","pts");
+  if(leaders.length!==2||leaders[0].pts!==4||leaders[0].shots!==null||leaders[0].teams.size!==2||
+     skRank(games,7,"forward","pts")[0].gp!==1||skRank(games,1,"defensemen","g")[0].name!=="Б")throw Error("player split");
+`);

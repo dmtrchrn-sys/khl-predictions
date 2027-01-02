@@ -1097,7 +1097,7 @@ function squadStats(games,id){
   for(const p of t.players){
    if(!p.khl_id)continue;
    let v=players.get(p.khl_id);
-   if(!v){v={name:p.name,number:p.shirt_number,role:p.role_key,gp:0,g:0,a:0,pts:0,pim:0,toi:0,shots:0,last:d===list[0]};players.set(p.khl_id,v)}
+   if(!v){v={id:p.khl_id,name:p.name,number:p.shirt_number,role:p.role_key,gp:0,g:0,a:0,pts:0,pim:0,toi:0,shots:0,last:d===list[0]};players.set(p.khl_id,v)}
    if(!(p.stats?.toi>0))continue;
    const same=x=>x?.shirt_number===p.shirt_number&&x?.name===p.name;
    v.gp++;v.toi+=p.stats.toi;v.g+=goals.filter(g=>same(g.author)).length;
@@ -1107,6 +1107,133 @@ function squadStats(games,id){
  }
  return {players:[...players.values()],special,count:list.length,latest:list[0]};
 }
+// One compact entry per completed game. Club splits survive mid-season transfers.
+const skGames=new Map();
+let skLimit=15,skVersion=0,skBusy=false,skTotal=0,skLoaded=0,skKey="";
+const skFields={pts:"Очки",g:"Голы",a:"Передачи",gp:"Игры",avg:"Очки / игра",shots:"Броски",pim:"Штраф, мин"};
+function skOptions(){
+ const goalie=$("sk-role").value==="goaltender";
+ const sort=$("sk-sort"),last=sort.value;
+ sort.innerHTML=Object.entries(skFields).filter(([k])=>!goalie||["gp","pim"].includes(k))
+   .map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("");
+ if([...sort.options].some(o=>o.value===last))sort.value=last;
+}
+function skActive(){return state.tab==="season-page"&&$("player-stats").open}
+function skSchedule(){
+ const club=+$("sk-club").value;
+ const games=new Map();
+ for(const m of [...state.matches,...(state.historyRows||[])]){
+  if(m.status==="finished"&&(!club||[+m.home_team_id,+m.away_team_id].includes(club)))games.set(+m.id,m);
+ }
+ return [...games.values()].sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
+}
+function skRead(m){
+ const key="khl.407.players.1."+Number(m.id);
+ if(skGames.has(key))return skGames.get(key);
+ let rows;
+ try{
+  const stored=JSON.parse(localStorage.getItem(key));
+  if(stored?.until>Date.now()&&Array.isArray(stored.rows))rows=stored.rows;
+ }catch{}
+ if(!rows){
+  const d=reportFor(m);
+  if(d?.game_state_key!=="finished"||!d.home.players?.length||!d.away.players?.length||!Array.isArray(d.goals))return;
+  rows=[];
+  for(const t of [d.home,d.away]){
+   const group=squadStats([m],t.khl_id).players.filter(p=>p.gp);
+   if(!group.length)return;
+   for(const p of group)rows.push([+t.khl_id,p.id,p.name,p.role,p.g,p.a,p.shots,p.pim]);
+  }
+  try{localStorage.setItem(key,JSON.stringify({until:Date.now()+7*86400000,rows}))}catch{}
+ }
+ skGames.set(key,rows);
+ return rows;
+}
+function skRank(games,club,role,sort){
+ const map=new Map();
+ skLoaded=0;
+ for(const m of games){
+  const rows=skRead(m);
+  if(!rows)continue;
+  skLoaded++;
+  for(const [team,id,name,pos,g,a,shots,pim] of rows){
+   if(club&&team!==club)continue;
+   const p=map.get(id)||{id,name,pos,teams:new Set(),gp:0,g:0,a:0,shots:0,pim:0};
+   p.teams.add(team);p.gp++;p.g+=g;p.a+=a;p.pts=p.g+p.a;p.avg=p.pts/p.gp;
+   p.shots=p.shots==null||shots==null?null:p.shots+shots;
+   p.pim=p.pim==null||pim==null?null:p.pim+pim;
+   map.set(id,p);
+  }
+ }
+ return [...map.values()].filter(p=>role?p.pos===role:p.pos!=="goaltender")
+  .sort((a,b)=>(b[sort]??-1)-(a[sort]??-1)||b.pts-a.pts||b.g-a.g||a.name.localeCompare(b.name,"ru"));
+}
+function skDraw(){
+ if(!skActive())return;
+ const games=skSchedule(),role=$("sk-role").value,sort=$("sk-sort").value;
+ const normalize=s=>s.toLowerCase().replaceAll("ё","е").trim();
+ const query=normalize($("sk-search").value);
+ const list=skRank(games,+$("sk-club").value,role,sort).map((p,i)=>({...p,rank:i+1})).filter(p=>normalize(p.name).includes(query));
+ const show=(p,k)=>p[k]==null?"—":k==="avg"?numFmt(p[k]):p[k];
+ const container=$("sk-list");
+ const focus=container.contains(document.activeElement)?document.activeElement.closest("details")?.dataset.skId:null;
+ const expanded=new Set([...container.querySelectorAll("details[open]")].map(el=>el.dataset.skId));
+ container.innerHTML=list.slice(0,skLimit).map(p=>{
+  const clubs=[...p.teams].map(t=>state.teams.get(t)).filter(Boolean);
+  const key=esc(p.id);
+  const numbers=[...$("sk-sort").options].filter(o=>o.value!==sort||role==="goaltender").map(o=>'<div><b>'+show(p,o.value)+'</b><small>'+o.text+'</small></div>').join("");
+  return '<details data-sk-id="'+key+'"'+(expanded.has(key)?" open":"")+'><summary><span>'+p.rank+'</span><span>'+teamLogo(clubs[0],true)+'</span><b>'+esc(p.name)+'<small>'+esc(clubs.map(t=>t.name).join(" · "))+'</small></b><strong>'+show(p,sort)+'</strong></summary><div class="sk-values">'+numbers+'</div></details>';
+ }).join("");
+ if(focus)[...container.children].find(el=>el.dataset.skId===focus)?.querySelector("summary").focus({preventScroll:true});
+ $("sk-more").hidden=list.length<=skLimit;
+ const partial=skLoaded<skTotal||state.historyFailed;
+ $("sk-status").textContent=(skBusy?"Загрузка":"Протоколы")+" · "+skLoaded+" из "+skTotal+
+   (partial?" · Неполные данные":"")+(!skBusy&&!list.length?(skLoaded?" · Никого не нашли":" · Нет данных"):"");
+ if(!skBusy&&partial){
+  const retry=document.createElement("button");retry.textContent="Повторить";retry.onclick=()=>skLoad(true);$("sk-status").append(" ",retry);
+ }
+}
+async function skLoad(force=false){
+ const v=++skVersion,active=()=>v===skVersion&&skActive();
+ skBusy=true;
+ $("sk-status").textContent="Загружаем сезон…";
+ while(state.historyLoading&&active())await new Promise(r=>setTimeout(r,150));
+ if(!active())return;
+ if(!state.historyRows||force)await loadSeasonHistory(true);
+ if(!active())return;
+ const games=skSchedule(),club=+$("sk-club").value;
+ const expected=club?+state.stats.get(club)?.played:[...state.stats.values()].reduce((n,t)=>n+Number(t.played||0),0)/2;
+ skTotal=Math.max(games.length,Math.ceil(expected||0));
+ skKey=games.map(m=>m.id).join(",");
+ const todo=games.filter(m=>!skRead(m));
+ skDraw();
+ let failures=0;
+ for(let i=0;i<todo.length&&active()&&failures<3;i+=5){
+  const batch=todo.slice(i,i+5);
+  const uncached=batch.filter(m=>!reportFor(m));
+  try{await reports(batch,true)}catch{}
+  if(!active())return;
+  let ok=false;
+  for(const m of batch)if(skRead(m))ok=true;
+  // Keep compact rows only for older games fetched solely for this screen.
+  for(const m of uncached)if(skRead(m)&&!state.matches.some(g=>+g.id===+m.id))reportCache.delete(+m.id);
+  failures=ok?0:failures+1;
+  skDraw();
+ }
+ if(active()){skBusy=false;skDraw()}
+}
+$("player-stats").addEventListener("toggle",()=>{
+ if(!skActive()){skVersion++;skBusy=false;return}
+ const select=$("sk-club"),club=select.value;
+ select.innerHTML='<option value="">Вся КХЛ</option>'+[...state.teams.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru")).map(t=>'<option value="'+Number(t.id)+'">'+esc(t.name)+'</option>').join("");
+ select.value=club;
+ skOptions();skLoad();
+});
+$("sk-club").onchange=()=>{skLimit=15;skLoad()};
+$("sk-role").onchange=()=>{skOptions();skLimit=15;skDraw()};
+$("sk-search").oninput=$("sk-sort").onchange=()=>{skLimit=15;skDraw()};
+$("sk-more").onclick=()=>{skLimit+=15;skDraw()};
+
 function drawSquad(games,id){
  const {players,special:s,count,latest}=squadStats(games,id);
  const current=$("roster-mode").value==="last",sort=$("roster-sort").value;
@@ -2305,6 +2432,7 @@ async function renderCurrentTab() {
     case "season-page":
       renderSchedule();
       renderStandings();
+      if(skActive()&&!skBusy&&skSchedule().map(m=>m.id).join(",")!==skKey)skLoad();
       break;
     case "leaderboard":
       await renderLeaderboard();
@@ -2327,6 +2455,7 @@ function showTab(tab) {
     state.rivalsVersion++;
     boardVersion++;
     if (tab === "season-page") {
+      $("player-stats").open = false;
       $("schedule").open = false;
       $("standings").open = true;
     }

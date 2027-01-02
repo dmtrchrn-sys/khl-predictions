@@ -75,6 +75,34 @@ with sync_playwright() as p:
             if tab == "season-page":
                 assert page.locator("#standings").evaluate("el => el.open")
                 assert not page.locator("#schedule").evaluate("el => el.open")
+                assert not page.locator("#player-stats").evaluate("el=>el.open")
+                page.evaluate("""() => {
+                  const team=id=>({id,khl_id:id,players:[
+                    {khl_id:id,name:id===1?"Александр Бета":"Алексей Оченьдлиннаяфамилия",role_key:"forward",shirt_number:5,stats:{toi:18,pim:0,shots:5}},
+                    {khl_id:100+id,name:"Вратарь "+id,role_key:"goaltender",shirt_number:1,stats:{toi:60,pim:0}}
+                  ]});
+                  const home=team(1),away=team(7);
+                  reportCache.set(1,{game_state_key:"finished",home,away,goals:[{author:{...home.players[0],team_id:1}}]});
+                }""")
+                page.locator("#player-stats > summary").click()
+                page.locator("#sk-list summary").first.wait_for(timeout=3000)
+                assert page.locator("#sk-list strong").all_text_contents()==["1","0"]
+                page.locator("#sk-list summary").first.click()
+                if shots and width==375:
+                    page.locator("#player-stats").screenshot(path=str(Path(shots)/"sk.png"))
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+                page.select_option("#sk-club","7")
+                assert page.locator("#sk-list strong").all_text_contents()==["0"]
+                page.select_option("#sk-role","goaltender")
+                assert page.locator("#sk-list strong").all_text_contents()==["1"]
+                page.fill("#sk-search","xyz")
+                assert not page.locator("#sk-list summary").count()
+                page.fill("#sk-search","")
+                page.select_option("#sk-club","")
+                page.select_option("#sk-role","")
+                page.select_option("#sk-sort","pts")
+                page.locator("#player-stats > summary").click()
+                page.evaluate("reportCache.clear()")
                 for section in ["schedule"]:
                     page.locator(f"#{section} > summary").click()
                     assert page.locator(f"#{section}").evaluate("el => el.open")

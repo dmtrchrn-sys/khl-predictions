@@ -1752,3 +1752,28 @@ dialog .report-back::before, [data-back-board]::before {
 #inside-feed [data-editorial]:not(:empty){padding:10px 12px;border-left:2px solid #7de4dc;background:#5dded610;border-radius:4px 12px 12px 4px;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
 #inside-feed [data-editorial] b,#inside-feed [data-editorial] a{font-size:12px;color:#a1eae2}
 #inside-feed [data-editorial] p{margin:5px 0}
+
+/* Season · compact player leaderboard */
+#player-stats .sk-board{padding:clamp(10px,3vw,18px);margin:0;overflow:hidden}
+.sk-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#player-stats :is(input,select,#sk-more){box-sizing:border-box;min-width:0;width:100%;min-height:44px;margin:0;border-radius:15px;border:1px solid #a8deff40;background-color:#071b3294;color:#edf7ff;padding:0 10px;font-size:14px;text-overflow:ellipsis}
+#player-stats #sk-search{font-size:16px}
+#sk-search::placeholder{color:#adbed3;font-size:14px}
+#sk-status{margin:14px 2px 6px;color:#b6cfe2;font-size:12px}
+#sk-list details{border-top:1px solid #a9cef324}
+#sk-list summary{display:grid;align-items:center;grid-template-columns:22px 26px minmax(0,1fr) auto 10px;gap:8px;min-height:60px;list-style:none;cursor:pointer;padding:6px 2px;font-size:14px;font-variant-numeric:tabular-nums}
+#sk-list summary::-webkit-details-marker{display:none}
+#sk-list summary:after{content:"";width:6px;height:6px;border:solid #9ad9de;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#sk-list [open] summary:after{transform:rotate(225deg)}
+#sk-list summary>span:first-child{color:#9eb8ce;text-align:center;font-size:12px}
+#sk-list .logo-slot{height:26px;width:26px;box-shadow:none;filter:none;background:none}
+#sk-list summary b{overflow-wrap:anywhere}
+#sk-list small{display:block;font-weight:400;color:#b2cadd;font-size:12px;margin-top:3px}
+#sk-list strong{color:#88f2df;font-size:19px;text-align:right}
+.sk-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px;padding-bottom:12px}
+.sk-values div{text-align:center;background:#69dacf0e;padding:8px 0;border-radius:12px}
+#player-stats #sk-more{color:#90f4e5;margin-top:6px}
+@media(min-width:720px){.sk-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#sk-list .sk-values{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sk-list .sk-values:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:720px){#sk-list .sk-values{grid-template-columns:repeat(6,minmax(0,1fr))}}

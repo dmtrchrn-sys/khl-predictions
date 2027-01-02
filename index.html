@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="winter21-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=21">
   <title>Битва прогнозов КХЛ</title>
-  <link rel="stylesheet" href="style.css?v=insideDot22">
+  <link rel="stylesheet" href="style.css?v=skaters22">
 </head>
 <body>
 
@@ -120,6 +120,23 @@
 
     <div id="schedule-list"></div>
   </details>
+    <details class="season-section" id="player-stats">
+      <summary>Статистика игроков</summary>
+      <div class="card sk-board">
+        <div class="sk-controls">
+          <select id="sk-club" aria-label="Клуб"><option value="">Вся КХЛ</option></select>
+          <select id="sk-role" aria-label="Амплуа">
+            <option value="">Полевые</option><option value="forward">Нападающие</option>
+            <option value="defensemen">Защитники</option><option value="goaltender">Вратари</option>
+          </select>
+          <input id="sk-search" type="search" placeholder="Найти игрока" aria-label="Найти игрока">
+          <select id="sk-sort" aria-label="Сортировать по показателю"></select>
+        </div>
+        <div id="sk-status" role="status"></div>
+        <div id="sk-list"></div>
+        <button type="button" id="sk-more" hidden>Показать ещё</button>
+      </div>
+    </details>
     <details class="season-section" id="standings" open>
       <summary>Таблица КХЛ</summary>
     <div class="segmented" id="conference-selector">
@@ -192,7 +209,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="app.js?v=insideDot22"></script>
+<script src="app.js?v=skaters22"></script>
 
 </body>
 </html>
