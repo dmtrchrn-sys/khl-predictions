@@ -1779,7 +1779,7 @@ function insideReportStory(d,plan) {
     if(firstTwo[win]<firstTwo[1-win])paragraphs.push("К третьему периоду будущий победитель уступал "+firstTwo[win]+":"+firstTwo[1-win]+", но изменил ход встречи.");
     else if(firstTwo[0]===firstTwo[1])paragraphs.push("После двух периодов команды шли вровень — "+firstTwo[0]+":"+firstTwo[1]+".");
     else paragraphs.push("После двух периодов счёт был "+firstTwo.join(":")+".");
-    if(third.h!==third.a)paragraphs.push("Третий период остался за «"+names[third.h>third.a?0:1]+"» — "+Math.max(third.h,third.a)+":"+Math.min(third.h,third.a)+".");
+    if(third.h!==third.a)paragraphs.push("Третий период остался за командой «"+names[third.h>third.a?0:1]+"» — "+Math.max(third.h,third.a)+":"+Math.min(third.h,third.a)+".");
   } else if(parts.some(Boolean)) {
     paragraphs.push("Счёт по периодам (хозяева : гости): "+parts.filter(Boolean).map(p=>["1-й","2-й","3-й","ОТ"][p.i]+" — "+p.h+":"+p.a).join(", ")+".");
   }
@@ -1805,7 +1805,7 @@ function insideReportHTML(plan) {
       return '<div class="inside-player-team"><b>'+title+'</b><small class="inside-coverage">'+
         (ready?"По "+ready+" из "+sample.length+" последних матчей":loading?"Загружаем протоколы…":"Нет доступных протоколов")+
         '</small>'+(body||'<p class="inside-quiet">'+(loading?"":"Пока нет данных о результативности.")+'</p>')+'</div>';
-    }).join("")+'<p class="inside-source">Голы + передачи. По прошлым играм, не подтверждённый состав.</p>');
+    }).join("")+'<p class="inside-source">Голы + передачи. Статистика прошлых игр, не заявка на матч.</p>');
   }
   const d=insideReady(m,live);
   if(!d) {
@@ -1917,12 +1917,12 @@ function renderInside() {
     let lead="Встреча «"+name(ids[0])+"» — «"+name(ids[1])+"».";
     if(valid){
       const delta=h.wins/h.n-a.wins/a.n;
-      if(Math.abs(delta)>=0.2)lead="По результатам последних игр преимущество у «"+name(ids[delta>0?0:1])+"».";
+      if(Math.abs(delta)>=0.2)lead="По последним результатам лучше выглядит команда «"+name(ids[delta>0?0:1])+"».";
       else lead="По недавним результатам команды подходят к встрече в сопоставимой форме.";
       const attack=h.gf/h.n>=a.gf/a.n?0:1;
       const atk=forms[attack],def=forms[1-attack];
-      if(atk.gf/atk.n>=3&&def.ga/def.n<=2.2)lead+=" Главная интрига — результативная атака «"+name(ids[attack])+"» против надёжной обороны «"+name(ids[1-attack])+"».";
-      else if(atk.gf/atk.n>=3)lead+=" По средней результативности впереди «"+name(ids[attack])+"» — "+numFmt(atk.gf/atk.n)+" за игру.";
+      if(atk.gf/atk.n>=3&&def.ga/def.n<=2.2)lead+=" Главная интрига — результативная атака команды «"+name(ids[attack])+"» против надёжной обороны команды «"+name(ids[1-attack])+"».";
+      else if(atk.gf/atk.n>=3)lead+=" По средней результативности впереди команда «"+name(ids[attack])+"» — "+numFmt(atk.gf/atk.n)+" за игру.";
       else if(h.ga/h.n<=2&&a.ga/a.n<=2)lead+=" Обе команды пропускали в среднем не больше двух шайб за игру.";
     }
     const cards=ids.map((id,i)=>{
@@ -1948,11 +1948,11 @@ function renderInside() {
     if(phase==="other")return insideArticleSection("Статус",'<p>'+esc(displayStatus(m))+'.</p>');
     const winner=winning(m), loser=Number(winner)===Number(m.home_team_id)?m.away_team_id:m.home_team_id;
     const margin=diff(m),winnerScore=Math.max(Number(m.home_score),Number(m.away_score)),loserScore=Math.min(Number(m.home_score),Number(m.away_score));
-    let lead="Победа «"+name(winner)+"» со счётом "+winnerScore+":"+loserScore+".";
+    let lead="Победа команды «"+name(winner)+"» со счётом "+winnerScore+":"+loserScore+".";
     if(m.finish_type==="ot")lead+=" Всё решилось в овертайме.";
     else if(m.finish_type==="so")lead+=" Победитель определился в серии буллитов.";
     else if(m.finish_type==="reg")lead+=" Матч завершился в основное время.";
-    if(!loserScore)lead+=" «"+name(loser)+"» не удалось забить.";
+    if(!loserScore)lead+=" Команда «"+name(loser)+"» осталась без заброшенных шайб.";
     else if(margin>=3)lead+=" Разница — "+insideCount(margin,["шайба","шайбы","шайб"])+".";
     else if(margin===1&&m.finish_type==="reg")lead+=" Исход решила одна шайба.";
     return insideArticleSection("Итог матча",'<p class="inside-lead">'+lead+'</p>');
