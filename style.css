@@ -1714,3 +1714,8 @@ dialog .report-back::before, [data-back-board]::before {
  .inside-form-card{padding:8px 6px}
  .inside-form-badges>span{width:16px;height:16px}
 }
+#inside-feed .inside-game.featured{border-color:#82e7d976;background:linear-gradient(105deg,#63e7ce12,#87aff905)}
+.inside-pick{color:#98f5e3;font-size:11px;line-height:1.2;font-weight:650;letter-spacing:.03em}
+[data-day-leaders] .inside-fact{border-color:#edcc8f}
+[data-day-leaders] .inside-fact>b{color:#f7dba6}
+.inside-form-card>b{min-height:2.6em}

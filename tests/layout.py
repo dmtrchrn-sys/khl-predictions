@@ -235,7 +235,7 @@ with sync_playwright() as p:
     first.locator(":scope > summary").click()
     assert first.get_by_text("Итог матча",exact=True).is_visible()
     first.get_by_text("Как прошла игра",exact=True).wait_for(timeout=4000)
-    assert "будущий победитель уступал 1:2" in first.inner_text()
+    assert "уступали 1:2" in first.inner_text()
     assert "Игрок Альфа" in first.inner_text()
     assert "Буллитист" not in first.inner_text()
     assert not first.get_by_text("Форма команд",exact=True).count()
@@ -287,6 +287,19 @@ with sync_playwright() as p:
     if shots:
         page.set_viewport_size({"width":390,"height":844})
         page.screenshot(path=str(Path(shots) / "inside-digest.png"),full_page=True)
+    assert game.get_by_text("Герой дня",exact=True).count()==0
+    future.get_by_text("Герой дня",exact=True).wait_for(timeout=3000)
+    assert "Игрок Альфа" in future.locator("[data-day-leaders]").inner_text()
+    page.evaluate("""() => {
+      const upcoming=state.matches.find(m=>m.id===5);
+      state.matches.push({...upcoming,id:6});
+      renderInside();
+    }""")
+    page.locator('[data-inside-more="future"]').click()
+    assert page.locator(".inside-pick").count()==1
+    page.locator('[data-inside-match="5"]').evaluate("el=>el.closest('[data-inside-day]').open=true")
+    if shots:
+        page.locator('.inside-game.featured').screenshot(path=str(Path(shots) / 'focus.png'))
     print("Daily digest OK")
     browser.close()
 assert not errors, errors
